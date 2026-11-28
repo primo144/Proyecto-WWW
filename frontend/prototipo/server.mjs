@@ -19,6 +19,11 @@ const services = [
   { codigo: 'CENA1', nombre: 'Cena 1', turnos: [2], inicio: '20:00', fin: '22:00', valoresClp: { OBRERO: 6500, ADMINISTRATIVO: 7000, JEFE: 7500, SECRETARIA_GERENCIA: 7500 }, disponibleAhora: false },
   { codigo: 'CENA2', nombre: 'Cena 2', turnos: [3], inicio: '00:00', fin: '02:00', valoresClp: { OBRERO: 6500, ADMINISTRATIVO: 7000, JEFE: 7500, SECRETARIA_GERENCIA: 7500 }, disponibleAhora: true }
 ];
+const serviceOrderByShift = new Map([
+  [1, ['DESAYUNO', 'ALMUERZO']],
+  [2, ['ONCE', 'CENA1']],
+  [3, ['CENA2', 'DESAYUNO']]
+]);
 const issued = new Map();
 const simulatedFailures = new Set();
 
@@ -82,8 +87,9 @@ async function handleRequest(req, res) {
         simulatedFailures.add(codigo);
         return json(res, 503, { error: { code: 'SERVICIO_TEMPORALMENTE_NO_DISPONIBLE', message: 'No pudimos consultar los servicios. Intenta nuevamente.' }, correlationId });
       }
-      const personalizedServices = services
-        .filter((service) => service.turnos.includes(demoEmployee.turno))
+      const personalizedServices = serviceOrderByShift.get(demoEmployee.turno)
+        .map((serviceCode) => services.find((service) => service.codigo === serviceCode))
+        .filter(Boolean)
         .map(({ valoresClp, turnos, ...service }) => ({ ...service, valorClp: valoresClp[demoEmployee.perfil] }));
       return json(res, 200, { services: scenario === 'empty' ? [] : personalizedServices, correlationId });
     }

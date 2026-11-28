@@ -1,0 +1,20 @@
+# Remove fixed container names so CI can use an isolated Compose project and volumes.
+services:
+  postgres:
+    container_name: null
+  auth-service:
+    container_name: null
+  clients:
+    container_name: null
+  inventory:
+    container_name: null
+  orders:
+    container_name: null
+  payments:
+    container_name: null
+  graphql-gateway:
+    container_name: null
+  gateway:
+    container_name: null
+  frontend:
+    container_name: null

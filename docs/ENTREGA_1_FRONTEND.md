@@ -68,7 +68,7 @@ Abre `http://localhost:8081/prototipo-eval1.html`. Detén el servidor con `Ctrl+
 
 La prueba `npm run test:prototype` automatiza el flujo de consulta y emisión con Edge/Chrome, revisa ausencia de desbordamiento horizontal en `375 × 812`, `768 × 1024`, `1024 × 768` y `1440 × 900`, y genera una captura de página completa por tamaño. También comprueba validación de identidad, indicador de carga, catálogo según turno, valor de demostración según perfil, respuesta vacía, error y recuperación, duplicidad y latencia menor a dos segundos para consultar y emitir. En móvil el encabezado, controles y columnas se apilan; en tablet las tarjetas se presentan en dos columnas; en laptop y escritorio el panel usa dos regiones. La impresión oculta el formulario y produce un comprobante centrado.
 
-La carpeta [`evidencias/entrega-1/`](evidencias/entrega-1/README.md) contiene las cuatro capturas y el último reporte ejecutado. Como el catálogo y la prueba se actualizaron para incluir turnos y valores por perfil, hay que regenerar esas evidencias ejecutando la prueba en un entorno con Node.js y npm antes de entregar. Las capturas representan emulación de viewport en navegador headless, no pruebas en dispositivos físicos.
+La carpeta [`evidencias/entrega-1/`](evidencias/entrega-1/README.md) contiene las cuatro capturas y el reporte de la última ejecución, generados después de los cambios de catálogo por turno y valores por perfil. Las capturas representan emulación de viewport en navegador headless, no pruebas en dispositivos físicos.
 
 ## Archivos relevantes
 

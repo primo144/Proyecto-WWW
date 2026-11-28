@@ -98,7 +98,7 @@ for (const [index, viewport] of viewports.entries()) {
       SEC001: ['DESAYUNO', 'ALMUERZO']
     }[employeeCode];
     assert.deepEqual(await page.locator('.service-code').allInnerTexts(), expectedServiceCodes, `${viewport.name}: catalog should match the demo shift`);
-    const expectedFirstPrice = { EMP001: '$3.500', EMP002: '$4.800', EMP003: '$7.500', SEC001: '$3.500' }[employeeCode];
+    const expectedFirstPrice = { EMP001: '$3.500', EMP002: '$4.800', EMP003: '$7.500', SEC001: '$4.200' }[employeeCode];
     assert.equal(await page.locator('.service-card').first().locator('.service-price').innerText(), expectedFirstPrice, `${viewport.name}: price should reflect the demo profile and shift`);
     const widths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
     assert.ok(widths.content <= widths.viewport, `${viewport.name}: horizontal overflow ${JSON.stringify(widths)}`);
@@ -140,7 +140,7 @@ for (const [index, viewport] of viewports.entries()) {
       employeeCode,
       result: 'PASSED',
       horizontalOverflow: false,
-      catalogCards: 3,
+      catalogCards: expectedServiceCodes.length,
       voucherReceiptRendered: true,
       scenarios: verifiedScenarios,
       screenshot: path.basename(screenshot)
