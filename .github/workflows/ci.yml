@@ -19,6 +19,16 @@ jobs:
     name: Build, Oracle integration, UI and load
     runs-on: ubuntu-latest
     timeout-minutes: 50
+    # Ephemeral, non-secret credentials for this isolated test stack. Runtime startup rejects CHANGE_ME defaults.
+    env:
+      INTERNAL_TOKEN_AUTH: ci-only-auth-token-entrega2-0123456789abcdef
+      INTERNAL_TOKEN_CLIENTS: ci-only-clients-token-entrega2-0123456789abcdef
+      INTERNAL_TOKEN_INVENTORY: ci-only-inventory-token-entrega2-0123456789abcdef
+      INTERNAL_TOKEN_ORDERS: ci-only-orders-token-entrega2-0123456789abcdef
+      INTERNAL_TOKEN_PAYMENTS: ci-only-payments-token-entrega2-0123456789abcdef
+      INTERNAL_TOKEN_GRAPHQL: ci-only-graphql-token-entrega2-0123456789abcdef
+      JWT_SECRET: ci-only-jwt-signing-secret-entrega2-0123456789abcdef
+      WEEKLY_NOTICES_ENABLED: "false"
 
     steps:
       - name: Checkout
