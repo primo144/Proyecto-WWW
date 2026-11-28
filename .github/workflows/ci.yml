@@ -1,0 +1,116 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Quality and prototype
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=auth
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Validate Prisma schemas
+        run: npm run prisma:validate
+
+      - name: Generate Prisma clients
+        run: npm run prisma:generate
+
+      - name: Typecheck
+        run: npm run typecheck
+
+      - name: Build workspaces
+        run: npm run build
+
+      - name: Install Chromium and system dependencies
+        run: ./node_modules/.bin/playwright-core install --with-deps chromium
+
+      - name: Test prototype across four viewports
+        run: npm run test:prototype
+
+      - name: Upload prototype evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: prototype-evidence
+          path: docs/evidencias/entrega-1/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  integration:
+    name: E2E, security, load and resilience
+    runs-on: ubuntu-24.04
+    needs: quality
+    timeout-minutes: 60
+    env:
+      DATABASE_URL: postgresql://ci:ci@localhost:5432/ci?schema=auth
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Create local CI environment
+        run: cp .env.example .env
+
+      - name: Start application stack
+        run: docker compose up --build -d
+
+      - name: Wait for API gateway
+        run: curl --fail --show-error --silent --retry 60 --retry-delay 5 --retry-all-errors http://localhost:8080/health
+
+      - name: Run repeated E2E and security suites, load test, and dependency failure test
+        env:
+          RESET_VIA_DOCKER: '1'
+          DOCKER_RESILIENCE: '1'
+        run: npm run test:cycle
+
+      - name: Capture service logs on failure
+        if: failure()
+        run: docker compose logs --no-color --tail=200
+
+      - name: Upload integration evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integration-evidence
+          path: |
+            docs/evidencias/RUN01/
+            docs/evidencias/RUN02/
+            docs/evidencias/RUN_RESILIENCE/
+            docs/evidencias/load_report_*.json
+          if-no-files-found: ignore
+          retention-days: 14
+
+      - name: Stop application stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

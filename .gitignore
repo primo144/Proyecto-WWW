@@ -1,6 +1,7 @@
 node_modules/
 dist/
 .env
+LOCAL/
 **/generated/
 docs/evidencias/RUN*
 docs/evidencias/load_report_*.json

@@ -121,6 +121,8 @@ docker compose --profile tools run --rm db-tools npm run reset-db:prod
 
 ## 5. Ejecucion de Pruebas Automatizadas (E2E, Seguridad, Carga y Resiliencia)
 
+El workflow de GitHub Actions valida cada push y pull request: Prisma, TypeScript, build, prototipo responsivo en Chromium, suites E2E y de seguridad repetidas, carga RF2 y resiliencia con `payments` detenido. Consulta [`docs/CI.md`](docs/CI.md) para los checks requeridos y la ejecución local.
+
 Instale dependencias en el host (una sola vez) para ejecutar las suites contra `http://localhost:8080`:
 
 ```bash

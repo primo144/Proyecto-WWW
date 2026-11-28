@@ -51,11 +51,13 @@ async function callApi(path, options = {}) {
   return payload;
 }
 
-function showError(error) {
+function showError(error, retryAction = loadServices, retryLabel = 'Reintentar consulta') {
   feedback.replaceChildren(element('div', { className: 'alert alert-danger', text: `${error.message} (${error.code || 'ERROR'})`, attributes: { role: 'alert' } }));
-  const retry = element('button', { className: 'btn btn-sm btn-outline-danger mt-2', text: 'Reintentar consulta', attributes: { type: 'button' } });
-  retry.addEventListener('click', loadServices);
-  feedback.firstElementChild.appendChild(retry);
+  if (retryAction) {
+    const retry = element('button', { className: 'btn btn-sm btn-outline-danger mt-2', text: retryLabel, attributes: { type: 'button' } });
+    retry.addEventListener('click', retryAction);
+    feedback.firstElementChild.appendChild(retry);
+  }
 }
 
 function renderVoucher(voucher) {
@@ -119,7 +121,7 @@ async function loadServices() {
   setLoading(true, 'Consultando los servicios disponibles…');
   servicesList.replaceChildren();
   try {
-    const payload = await callApi(`/api/demo/services?scenario=${encodeURIComponent(scenarioSelect.value)}`);
+    const payload = await callApi(`/api/demo/services?scenario=${encodeURIComponent(scenarioSelect.value)}&codigoFuncionario=${encodeURIComponent(employee.codigoFuncionario)}`);
     feedback.replaceChildren();
     renderServices(payload.services);
   } catch (error) {
@@ -143,7 +145,7 @@ async function issueVoucher(service, button) {
     renderVoucher(lastVoucher);
     feedback.replaceChildren(element('div', { className: 'alert alert-success', text: `Vale ${lastVoucher.numeroVale} emitido en la demostración.`, attributes: { role: 'status' } }));
   } catch (error) {
-    showError(error);
+    showError(error, null);
   } finally {
     button.disabled = false;
     button.textContent = 'Emitir este vale';
@@ -163,10 +165,10 @@ form.addEventListener('submit', async (event) => {
     const payload = await callApi('/api/demo/session', { method: 'POST', body: JSON.stringify({ codigoFuncionario: codeInput.value }) });
     employee = payload.user;
     feedback.replaceChildren(element('div', { className: 'alert alert-success', text: `Sesión de demostración iniciada como ${employee.codigoFuncionario} · ${employee.perfil}.`, attributes: { role: 'status' } }));
-    const result = await callApi(`/api/demo/services?scenario=${encodeURIComponent(scenarioSelect.value)}`);
+    const result = await callApi(`/api/demo/services?scenario=${encodeURIComponent(scenarioSelect.value)}&codigoFuncionario=${encodeURIComponent(employee.codigoFuncionario)}`);
     renderServices(result.services);
   } catch (error) {
-    showError(error);
+    showError(error, () => form.requestSubmit(), 'Reintentar identificación');
   } finally {
     form.querySelector('button[type="submit"]').disabled = false;
     form.classList.remove('is-loading');

@@ -19,10 +19,12 @@ const viewports = [
 function findBrowser() {
   const candidates = [
     process.env.BROWSER_EXECUTABLE_PATH,
+    chromium.executablePath(),
     process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
     process.env['PROGRAMFILES(X86)'] && path.join(process.env['PROGRAMFILES(X86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe')
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'
   ].filter(Boolean);
   return candidates.find((candidate) => existsSync(candidate));
 }
@@ -60,6 +62,11 @@ try {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{'
   });
   assert.equal(malformed.status, 400, 'invalid JSON should return a client error without stopping the demo server');
+  const outOfShift = await fetch(`${baseUrl}/api/demo/vouchers`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ codigoFuncionario: 'EMP002', servicioCodigo: 'DESAYUNO' })
+  });
+  assert.equal(outOfShift.status, 422, 'a voucher outside the demo shift should be rejected');
   await waitForServer(server);
   browser = await chromium.launch({ executablePath: browserPath, headless: true, args: ['--disable-gpu', '--no-first-run'] });
 
@@ -70,14 +77,39 @@ for (const [index, viewport] of viewports.entries()) {
     page.on('pageerror', (error) => pageErrors.push(error.message));
     await page.goto(`${baseUrl}/prototipo-eval1.html`, { waitUntil: 'domcontentloaded' });
     await page.locator('#employee-code').fill(employeeCode);
+    if (viewport.width === 375) {
+      await page.locator('#employee-code').fill('NO_EXISTE');
+      await page.getByRole('button', { name: 'Consultar servicios' }).click();
+      await page.getByRole('alert').waitFor();
+      assert.match(await page.getByRole('alert').innerText(), /cuenta de demostración válida/);
+      await page.locator('#employee-code').fill(employeeCode);
+    }
+    const queryStartedAt = Date.now();
     await page.getByRole('button', { name: 'Consultar servicios' }).click();
+    assert.equal(await page.getByRole('button', { name: 'Consultar servicios' }).isDisabled(), true, `${viewport.name}: submit button should be disabled while loading`);
+    assert.match(await page.locator('#feedback').innerText(), /Verificando el identificador/);
     await page.locator('.service-card').first().waitFor();
-    assert.equal(await page.locator('.service-card').count(), 3, `${viewport.name}: mock catalog should render three cards`);
+    assert.ok(Date.now() - queryStartedAt < 2_000, `${viewport.name}: query should complete in under two seconds`);
+    assert.equal(await page.locator('.service-card').count(), 2, `${viewport.name}: the catalog should contain the two services assigned to the demo shift`);
+    const expectedServiceCodes = {
+      EMP001: ['DESAYUNO', 'ALMUERZO'],
+      EMP002: ['ONCE', 'CENA1'],
+      EMP003: ['CENA2', 'DESAYUNO'],
+      SEC001: ['DESAYUNO', 'ALMUERZO']
+    }[employeeCode];
+    assert.deepEqual(await page.locator('.service-code').allInnerTexts(), expectedServiceCodes, `${viewport.name}: catalog should match the demo shift`);
+    const expectedFirstPrice = { EMP001: '$3.500', EMP002: '$4.800', EMP003: '$7.500', SEC001: '$3.500' }[employeeCode];
+    assert.equal(await page.locator('.service-card').first().locator('.service-price').innerText(), expectedFirstPrice, `${viewport.name}: price should reflect the demo profile and shift`);
     const widths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
     assert.ok(widths.content <= widths.viewport, `${viewport.name}: horizontal overflow ${JSON.stringify(widths)}`);
+    const cardRows = await page.locator('.service-column').evaluateAll((columns) => new Set(columns.map((column) => Math.round(column.getBoundingClientRect().top))).size);
+    const expectedCardRows = viewport.width < 576 ? 2 : 1;
+    assert.equal(cardRows, expectedCardRows, `${viewport.name}: cards should reflow according to the responsive grid`);
 
+    const issueStartedAt = Date.now();
     await page.locator('.service-card').first().getByRole('button', { name: 'Emitir este vale' }).click();
     await page.locator('.voucher-receipt').waitFor();
+    assert.ok(Date.now() - issueStartedAt < 2_000, `${viewport.name}: voucher issue should complete in under two seconds`);
     assert.match(await page.locator('.voucher-receipt').innerText(), new RegExp(`VALE DE ALIMENTACIÓN[\\s\\S]*${employeeCode}`));
     const screenshot = path.join(evidenceDir, `viewport-${viewport.name}.png`);
     await page.screenshot({ path: screenshot, fullPage: true });
@@ -95,7 +127,11 @@ for (const [index, viewport] of viewports.entries()) {
       await page.locator('#scenario-select').selectOption('error');
       await page.getByRole('alert').waitFor();
       assert.match(await page.getByRole('alert').innerText(), /No pudimos consultar/);
-      verifiedScenarios.push('error 503 y recuperación disponible');
+      verifiedScenarios.push('error 503');
+      await page.getByRole('button', { name: 'Reintentar consulta' }).click();
+      await page.locator('.service-card').first().waitFor();
+      assert.equal(await page.locator('.service-card').count(), 2, 'normal scenario should recover after service error');
+      verifiedScenarios.push('recuperación con reintento');
     }
 
     assert.deepEqual(pageErrors, [], `${viewport.name}: browser console errors`);
