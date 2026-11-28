@@ -11,6 +11,9 @@
     "test:prototype": "node tests/prototype/eval1-responsive.mjs",
     "test:oracle": "node tests/oracle/entrega2-smoke.mjs",
     "test:oracle:ui": "node tests/oracle/admin-ui-smoke.mjs",
+    "test:oracle:ui:flows": "node tests/oracle/front-end-flows-smoke.mjs",
+    "test:oracle:load": "node tests/oracle/load-entrega2.mjs",
+    "test:oracle:ports": "node tests/oracle/check-public-ports.mjs",
     "build:backend": "dotnet build backend/LibrosBackend.slnx",
     "reset:oracle": "docker compose --profile tools run --build --rm db-reset"
   },

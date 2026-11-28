@@ -1,0 +1,82 @@
+name: Entrega 2 CI
+
+on:
+  push:
+    branches: [Entrega-2]
+  pull_request:
+    branches: [main, Entrega-2]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: entrega-2-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  entrega-2:
+    name: Build, Oracle integration, UI and load
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build .NET solution
+        run: dotnet build backend/LibrosBackend.slnx --configuration Release
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Run Entrega 1 prototype regression
+        run: npm run test:prototype
+
+      - name: Start isolated Oracle and service stack
+        run: docker compose up --build -d
+
+      - name: Wait for public gateway
+        run: curl --fail --retry 120 --retry-delay 5 --retry-connrefused --max-time 8 http://localhost:8080/health
+
+      - name: Verify Oracle and backend ports stay private
+        run: npm run test:oracle:ports
+
+      - name: Run Entrega 2 Oracle, role UI and load tests
+        shell: pwsh
+        env:
+          TEST_USER_PASSWORD: Libros2026!
+        run: ./tests/oracle/run-entrega2-tests.ps1
+
+      - name: Show Compose state and logs on failure
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --tail=300
+
+      - name: Upload test reports, screenshots and load metrics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: entrega-2-evidence-${{ github.run_id }}
+          path: docs/evidencias/entrega-2/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop isolated stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

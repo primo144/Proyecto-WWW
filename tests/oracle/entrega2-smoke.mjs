@@ -10,7 +10,7 @@ const runId = `RUN_UNIT2_${new Date().toISOString().replace(/[:.]/g, '-')}`;
 const evidenceDir = path.join(root, 'docs', 'evidencias', 'entrega-2', runId);
 const observations = [];
 
-async function call(route, { method = 'GET', token, body } = {}) {
+async function call(route, { method = 'GET', token, body, extraHeaders = {} } = {}) {
   const correlationId = crypto.randomUUID();
   const started = performance.now();
   const response = await fetch(`${baseUrl}${route}`, {
@@ -18,6 +18,7 @@ async function call(route, { method = 'GET', token, body } = {}) {
     headers: {
       Accept: 'application/json',
       'X-Correlation-ID': correlationId,
+      ...extraHeaders,
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(body === undefined ? {} : { 'Content-Type': 'application/json' })
     },
@@ -63,6 +64,16 @@ async function main() {
   status(anonymous, 401, 'anonymous protected request');
   observe('P02', 'Anonymous access is rejected', anonymous);
 
+  const anonymousIssue = await call('/api/v1/orders/vouchers/issue', {
+    method: 'POST', body: { servicioCodigo: 'DESAYUNO', sucursalEmisionCodigo: 'CENTRAL' }
+  });
+  status(anonymousIssue, 401, 'anonymous voucher issuance');
+  observe('P22', 'Anonymous voucher issuance is denied before business processing', anonymousIssue);
+
+  const anonymousGraphql = await call('/api/v1/graphql', { method: 'POST', body: { query: 'query { miResumenComensal { funcionario { codigoFuncionario } } }' } });
+  status(anonymousGraphql, 401, 'anonymous GraphQL request');
+  observe('P26', 'GraphQL aggregation requires a verified session', anonymousGraphql);
+
   const employee = await signIn('EMP001');
   observe('P03', 'PBKDF2 login and persistent session', employee.result, { account: employee.user.codigoFuncionario, role: employee.user.role });
   const own = await call('/api/v1/clients/employees/me', { token: employee.token });
@@ -76,6 +87,24 @@ async function main() {
   const rbac = await call('/api/v1/orders/reports/audit', { token: employee.token });
   status(rbac, 403, 'employee audit RBAC');
   observe('P06', 'Non-admin audit access is rejected', rbac);
+
+  const spoofedRole = await call('/api/v1/orders/reports/audit', {
+    token: employee.token,
+    extraHeaders: { 'x-user-role': 'ADMINISTRADOR', 'x-user-id': 'forged-admin' }
+  });
+  status(spoofedRole, 403, 'client supplied identity headers are discarded');
+  observe('P23', 'Spoofed role and user headers cannot elevate a verified employee', spoofedRole);
+
+  const unpublishedInternalRoute = await call('/api/v1/internal/verify', { method: 'POST', body: { token: 'fake' } });
+  status(unpublishedInternalRoute, 404, 'internal authentication route is not published');
+  observe('P24', 'Internal auth endpoints are absent from the public gateway allowlist', unpublishedInternalRoute);
+
+  const directSettlement = await call('/api/v1/payments/transactions/settle', {
+    method: 'POST', token: employee.token,
+    body: { idempotencyKey: `FORGED_${Date.now()}`, valeId: 'fake-voucher', numeroVale: 'VAL-FAKE', funcionarioId: 'forged-employee', cajeroId: 'forged-cashier', casinoCodigo: 'CASINO_CENTRAL_COMEDOR', valorValeClp: 50000, totalConsumoClp: 1, metodoPagoDiferencia: 'NO_APLICA' }
+  });
+  status(directSettlement, 404, 'direct payment settlement is private to orders service');
+  observe('P25', 'Browser cannot bypass Orders and submit arbitrary settlement fields', directSettlement);
 
   const query = `query MiResumenComensal {
     miResumenComensal {
@@ -173,6 +202,12 @@ async function main() {
   observe('P15', 'Normal voucher issue is persisted below RF2 and duplicate is rejected', issue, { voucherNumber: issue.data.voucher.numeroVale, duplicateStatus: duplicateIssue.status });
 
   const cashier = await signIn('CAJ001');
+  const cashierProductCreate = await call('/api/v1/inventory/products', {
+    method: 'POST', token: cashier.token,
+    body: { codigo: `CASHIER_FORBIDDEN_${Date.now()}`, nombre: 'Must not be created', categoria: 'Pruebas', precioClp: 100, disponible: true }
+  });
+  status(cashierProductCreate, 403, 'cashier cannot administer inventory');
+  observe('P27', 'Cashier role cannot create or administer inventory', cashierProductCreate);
   const menu = await call('/api/v1/inventory/products?available=true', { token: cashier.token });
   status(menu, 200, 'cashier product list');
   const redeem = await call(`/api/v1/orders/vouchers/${issue.data.voucher.numeroVale}/redeem`, {

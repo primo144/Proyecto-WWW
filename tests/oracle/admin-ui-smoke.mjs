@@ -13,6 +13,7 @@ const password = process.env.TEST_USER_PASSWORD || 'Libros2026!';
 function findBrowser() {
   const candidates = [
     process.env.BROWSER_EXECUTABLE_PATH,
+    chromium.executablePath(),
     process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
     process.env['PROGRAMFILES(X86)'] && path.join(process.env['PROGRAMFILES(X86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
@@ -22,7 +23,7 @@ function findBrowser() {
 }
 
 const browserPath = findBrowser();
-if (!browserPath) throw new Error('Chrome/Edge not found; set BROWSER_EXECUTABLE_PATH.');
+if (!browserPath) throw new Error('Chrome/Edge/Playwright Chromium not found; install Chromium or set BROWSER_EXECUTABLE_PATH.');
 await mkdir(evidenceDir, { recursive: true });
 const browser = await chromium.launch({ executablePath: browserPath, headless: true, args: ['--disable-gpu', '--no-first-run'] });
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });

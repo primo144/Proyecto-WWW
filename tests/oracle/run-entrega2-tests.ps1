@@ -36,7 +36,8 @@ foreach ($mapping in $connectionMappings) {
   }
 }
 
-$timeZone = [TimeZoneInfo]::FindSystemTimeZoneById('Pacific SA Standard Time')
+$timeZoneId = if ($env:OS -eq 'Windows_NT') { 'Pacific SA Standard Time' } else { 'America/Santiago' }
+$timeZone = [TimeZoneInfo]::FindSystemTimeZoneById($timeZoneId)
 $localToday = [TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow, $timeZone).DateTime.Date
 $localTestTime = [DateTime]::SpecifyKind($localToday.AddHours(21), [DateTimeKind]::Unspecified)
 $offset = $timeZone.GetUtcOffset($localTestTime)
@@ -56,6 +57,12 @@ try {
 
   npm run test:oracle:ui
   if (-not $?) { throw 'Fallaron las pruebas de administración desde el navegador.' }
+
+  npm run test:oracle:ui:flows
+  if (-not $?) { throw 'Fallaron los recorridos de tótem y caja desde el navegador.' }
+
+  npm run test:oracle:load
+  if (-not $?) { throw 'Falló la caracterización de carga de Entrega 2.' }
 }
 finally {
   Remove-Item Env:DOTNET_ENVIRONMENT -ErrorAction SilentlyContinue

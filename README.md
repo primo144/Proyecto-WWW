@@ -73,9 +73,9 @@ Para validar Oracle y los recorridos backend desde un estado limpio, ejecuta:
 .\tests\oracle\run-entrega2-tests.ps1
 ```
 
-El script restablece Oracle, inicia temporalmente `orders-service` con un reloj simulado a las 21:00 de Santiago (para que el ensayo repetible emita `CENA1` del turno 2), ejecuta `npm run test:oracle` y devuelve ese servicio al modo normal. Las pruebas crean empleados/productos/servicios y vales ficticios; las evidencias sanitizadas se guardan en `docs/evidencias/entrega-2/`.
+El runbook restablece Oracle, inicia temporalmente `orders-service` y `graphql-gateway` con un reloj simulado a las 21:00 de Santiago (para que el ensayo repetible emita `CENA1` del turno 2), ejecuta pruebas API/seguridad, gestión administrativa y recorridos browser de tótem/caja, y termina con una carga de 10 usuarios por 5 minutos y una ráfaga de 25 por 1 minuto. Genera informes sanitizados en `docs/evidencias/entrega-2/`.
 
-Las salidas registran una medición aislada de emisión; **no** constituyen benchmark de concurrencia ni una afirmación de p95. Las capturas de Entrega 1 son emulación de navegador, no pruebas en hardware físico.
+Las métricas de carga reportan RPS, p50/p95/p99 y máximos de CPU/memoria por contenedor; son una caracterización sintética de CI, no un SLA productivo. Los supuestos y límites están documentados en [`docs/ENTREGA_2_TRAZABILIDAD.md`](docs/ENTREGA_2_TRAZABILIDAD.md). GitHub Actions corre el mismo flujo en `Entrega-2` y adjunta los resultados/capturas como artefacto. Las capturas de navegador son emuladas, no pruebas en hardware físico.
 
 ## Entrega 1 conservada
 

@@ -4,6 +4,7 @@ dist/
 .env.*
 !.env.example
 !.env.node-legacy.example
+LOCAL/
 **/generated/
 **/bin/
 **/obj/
@@ -11,6 +12,11 @@ backend/**/TestResults/
 TestResults/
 docs/evidencias/RUN*
 docs/evidencias/load_report_*.json
+docs/evidencias/entrega-2/load-report-*.json
+docs/evidencias/entrega-2/RUN_UNIT2_*/
+docs/evidencias/entrega-2/ui-workflows-report.json
+docs/evidencias/entrega-2/ui-totem-vale-impreso.png
+docs/evidencias/entrega-2/ui-caja-vale-canjeado.png
 *.log
 .DS_Store
 coverage/

@@ -94,6 +94,9 @@ public static class GatewayModule
         if (path.StartsWith("/api/v1/clients/", StringComparison.Ordinal)) return new("clients", path["/api/v1/clients".Length..], false);
         if (path.StartsWith("/api/v1/inventory/", StringComparison.Ordinal)) return new("inventory", path["/api/v1/inventory".Length..], false);
         if (path.StartsWith("/api/v1/orders/", StringComparison.Ordinal)) return new("orders", path["/api/v1/orders".Length..], false);
+        // Settlement is an Orders -> Payments service call. Publishing it through the generic
+        // payments prefix would let a browser submit arbitrary caller/amount fields directly.
+        if (path == "/api/v1/payments/transactions/settle") return null;
         if (path.StartsWith("/api/v1/payments/", StringComparison.Ordinal)) return new("payments", path["/api/v1/payments".Length..], false);
         if (path == "/api/v1/graphql") return new("graphql", "/graphql", false);
         return null;
