@@ -55,6 +55,7 @@ const server = spawn(process.execPath, ['frontend/prototipo/server.mjs'], {
 });
 let browser;
 const results = [];
+const apiChecks = [];
 
 try {
   await waitForServer(server);
@@ -62,11 +63,19 @@ try {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: '{'
   });
   assert.equal(malformed.status, 400, 'invalid JSON should return a client error without stopping the demo server');
+  apiChecks.push({ check: 'invalid JSON is rejected without terminating server', status: malformed.status, result: 'PASSED' });
   const outOfShift = await fetch(`${baseUrl}/api/demo/vouchers`, {
     method: 'POST', headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ codigoFuncionario: 'EMP002', servicioCodigo: 'DESAYUNO' })
   });
   assert.equal(outOfShift.status, 422, 'a voucher outside the demo shift should be rejected');
+  apiChecks.push({ check: 'service for a different shift is rejected', status: outOfShift.status, result: 'PASSED' });
+  const outsideWindow = await fetch(`${baseUrl}/api/demo/vouchers`, {
+    method: 'POST', headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ codigoFuncionario: 'EMP002', servicioCodigo: 'CENA1' })
+  });
+  assert.equal(outsideWindow.status, 422, 'a service in the assigned shift but outside its issue window should be rejected');
+  apiChecks.push({ check: 'assigned service outside its issue window is rejected', status: outsideWindow.status, result: 'PASSED' });
   await waitForServer(server);
   browser = await chromium.launch({ executablePath: browserPath, headless: true, args: ['--disable-gpu', '--no-first-run'] });
 
@@ -82,6 +91,7 @@ for (const [index, viewport] of viewports.entries()) {
       await page.getByRole('button', { name: 'Consultar servicios' }).click();
       await page.getByRole('alert').waitFor();
       assert.match(await page.getByRole('alert').innerText(), /cuenta de demostración válida/);
+      apiChecks.push({ check: 'unknown demo identity is rejected in the UI', viewport: viewport.name, result: 'PASSED' });
       await page.locator('#employee-code').fill(employeeCode);
     }
     const queryStartedAt = Date.now();
@@ -89,7 +99,8 @@ for (const [index, viewport] of viewports.entries()) {
     assert.equal(await page.getByRole('button', { name: 'Consultar servicios' }).isDisabled(), true, `${viewport.name}: submit button should be disabled while loading`);
     assert.match(await page.locator('#feedback').innerText(), /Verificando el identificador/);
     await page.locator('.service-card').first().waitFor();
-    assert.ok(Date.now() - queryStartedAt < 2_000, `${viewport.name}: query should complete in under two seconds`);
+    const queryDurationMs = Date.now() - queryStartedAt;
+    assert.ok(queryDurationMs < 2_000, `${viewport.name}: query should complete in under two seconds`);
     assert.equal(await page.locator('.service-card').count(), 2, `${viewport.name}: the catalog should contain the two services assigned to the demo shift`);
     const expectedServiceCodes = {
       EMP001: ['DESAYUNO', 'ALMUERZO'],
@@ -98,6 +109,13 @@ for (const [index, viewport] of viewports.entries()) {
       SEC001: ['DESAYUNO', 'ALMUERZO']
     }[employeeCode];
     assert.deepEqual(await page.locator('.service-code').allInnerTexts(), expectedServiceCodes, `${viewport.name}: catalog should match the demo shift`);
+    if (employeeCode === 'EMP003') {
+      assert.match(await page.locator('.service-card').filter({ hasText: 'Desayuno' }).innerText(), /04:00 a 08:00/);
+    }
+    const unavailableCard = page.locator('.service-card').filter({ hasText: 'CENA1' });
+    if (employeeCode === 'EMP002') {
+      assert.equal(await unavailableCard.getByRole('button', { name: 'Fuera de horario' }).isDisabled(), true, 'a same-shift service outside its window should be disabled');
+    }
     const expectedFirstPrice = { EMP001: '$3.500', EMP002: '$4.800', EMP003: '$7.500', SEC001: '$4.200' }[employeeCode];
     assert.equal(await page.locator('.service-card').first().locator('.service-price').innerText(), expectedFirstPrice, `${viewport.name}: price should reflect the demo profile and shift`);
     const widths = await page.evaluate(() => ({ viewport: document.documentElement.clientWidth, content: document.documentElement.scrollWidth }));
@@ -109,12 +127,15 @@ for (const [index, viewport] of viewports.entries()) {
     const issueStartedAt = Date.now();
     await page.locator('.service-card').first().getByRole('button', { name: 'Emitir este vale' }).click();
     await page.locator('.voucher-receipt').waitFor();
-    assert.ok(Date.now() - issueStartedAt < 2_000, `${viewport.name}: voucher issue should complete in under two seconds`);
+    const issueDurationMs = Date.now() - issueStartedAt;
+    assert.ok(issueDurationMs < 2_000, `${viewport.name}: voucher issue should complete in under two seconds`);
     assert.match(await page.locator('.voucher-receipt').innerText(), new RegExp(`VALE DE ALIMENTACIÓN[\\s\\S]*${employeeCode}`));
     const screenshot = path.join(evidenceDir, `viewport-${viewport.name}.png`);
     await page.screenshot({ path: screenshot, fullPage: true });
 
     const verifiedScenarios = ['consulta normal', 'emisión 201'];
+    if (employeeCode === 'EMP002') verifiedScenarios.push('servicio del turno fuera de ventana bloqueado en UI');
+    if (employeeCode === 'EMP003') verifiedScenarios.push('desayuno turno 3 04:00–08:00');
     if (viewport.width === 375) {
       await page.locator('.service-card').first().getByRole('button', { name: 'Emitir este vale' }).click();
       await page.getByRole('alert').waitFor();
@@ -141,6 +162,8 @@ for (const [index, viewport] of viewports.entries()) {
       result: 'PASSED',
       horizontalOverflow: false,
       catalogCards: expectedServiceCodes.length,
+      queryDurationMs,
+      issueDurationMs,
       voucherReceiptRendered: true,
       scenarios: verifiedScenarios,
       screenshot: path.basename(screenshot)
@@ -155,6 +178,7 @@ for (const [index, viewport] of viewports.entries()) {
     method: 'Automated browser run with emulated viewport sizes; not physical-device testing.',
     total: results.length,
     passed: results.filter((result) => result.result === 'PASSED').length,
+    apiChecks,
     results
   }, null, 2));
 } finally {

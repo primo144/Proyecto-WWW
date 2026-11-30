@@ -17,5 +17,6 @@ El formulario presenta estados de carga durante la identificación y la consulta
 - Catálogo vacío: seleccionar `Catálogo vacío` y consultar el mensaje vacío.
 - Error: seleccionar `Error recuperable`, observar el `503` y activar `Reintentar consulta`; el servicio simula una recuperación en el segundo intento.
 - Regla de duplicado: emitir dos veces el mismo servicio para el mismo código y verificar `409 VALE_DUPLICADO`.
+- Reglas de elegibilidad: un servicio de otro turno y uno asignado pero fuera de su ventana reciben `422`; la tarjeta del servicio fuera de ventana deshabilita la emisión.
 
 El reporte JSON incluye el navegador, su versión, fecha UTC y resultado observado de cada viewport. También registra identificación inválida, estado de carga, catálogo según turno, valor según perfil, tiempos inferiores a dos segundos, recuperación después de un error y conflicto por emisión duplicada. No infieras compatibilidad con hardware físico a partir de esta emulación.

@@ -91,14 +91,18 @@ function renderServices(services) {
   }
 
   const columns = services.map((service) => {
-    const button = element('button', { className: 'btn btn-sm btn-outline-primary', text: 'Emitir este vale', attributes: { type: 'button' } });
-    button.addEventListener('click', () => issueVoucher(service, button));
+    const button = element('button', {
+      className: 'btn btn-sm btn-outline-primary',
+      text: service.disponibleAhora ? 'Emitir este vale' : 'Fuera de horario',
+      attributes: { type: 'button', ...(service.disponibleAhora ? {} : { disabled: 'disabled' }) }
+    });
+    if (service.disponibleAhora) button.addEventListener('click', () => issueVoucher(service, button));
     return element('div', { className: 'col-12 col-md-6 col-xl-4 service-column' }, [
       element('article', { className: `service-card${service.disponibleAhora ? ' is-active' : ''}` }, [
         element('div', {}, [
           element('div', { className: 'service-top' }, [
             element('h3', { className: 'service-title', text: service.nombre }),
-            element('span', { className: `availability${service.disponibleAhora ? '' : ' is-later'}`, text: service.disponibleAhora ? 'EN HORARIO' : 'PRÓXIMAMENTE' })
+            element('span', { className: `availability${service.disponibleAhora ? '' : ' is-later'}`, text: service.disponibleAhora ? 'EN HORARIO' : 'FUERA DE HORARIO' })
           ]),
           element('span', { className: 'service-code', text: service.codigo }),
           element('p', { className: 'service-window', text: `Horario de uso: ${service.inicio} a ${service.fin}` })

@@ -13,7 +13,7 @@ const demoEmployees = new Map([
   ['SEC001', { rol: 'FUNCIONARIO', perfil: 'SECRETARIA_GERENCIA', turno: 1 }]
 ]);
 const services = [
-  { codigo: 'DESAYUNO', nombre: 'Desayuno', turnos: [1, 3], inicio: '08:00', fin: '10:00', valoresClp: { OBRERO: 3500, ADMINISTRATIVO: 3800, JEFE: 4200, SECRETARIA_GERENCIA: 4200 }, disponibleAhora: true },
+  { codigo: 'DESAYUNO', nombre: 'Desayuno', turnos: [1, 3], ventanasPorTurno: { 3: { inicio: '04:00', fin: '08:00' } }, inicio: '08:00', fin: '10:00', valoresClp: { OBRERO: 3500, ADMINISTRATIVO: 3800, JEFE: 4200, SECRETARIA_GERENCIA: 4200 }, disponibleAhora: true },
   { codigo: 'ALMUERZO', nombre: 'Almuerzo', turnos: [1], inicio: '11:30', fin: '14:30', valoresClp: { OBRERO: 6500, ADMINISTRATIVO: 7000, JEFE: 7500, SECRETARIA_GERENCIA: 7500 }, disponibleAhora: true },
   { codigo: 'ONCE', nombre: 'Once', turnos: [2], inicio: '16:00', fin: '18:00', valoresClp: { OBRERO: 4500, ADMINISTRATIVO: 4800, JEFE: 5200, SECRETARIA_GERENCIA: 5200 }, disponibleAhora: true },
   { codigo: 'CENA1', nombre: 'Cena 1', turnos: [2], inicio: '20:00', fin: '22:00', valoresClp: { OBRERO: 6500, ADMINISTRATIVO: 7000, JEFE: 7500, SECRETARIA_GERENCIA: 7500 }, disponibleAhora: false },
@@ -90,16 +90,22 @@ async function handleRequest(req, res) {
       const personalizedServices = serviceOrderByShift.get(demoEmployee.turno)
         .map((serviceCode) => services.find((service) => service.codigo === serviceCode))
         .filter(Boolean)
-        .map(({ valoresClp, turnos, ...service }) => ({ ...service, valorClp: valoresClp[demoEmployee.perfil] }));
+        .map((service) => {
+          const { valoresClp, ventanasPorTurno = {}, turnos, ...publicService } = service;
+          const window = ventanasPorTurno[demoEmployee.turno] || service;
+          return { ...publicService, inicio: window.inicio, fin: window.fin, valorClp: valoresClp[demoEmployee.perfil] };
+        });
       return json(res, 200, { services: scenario === 'empty' ? [] : personalizedServices, correlationId });
     }
     if (url.pathname === '/api/demo/vouchers' && req.method === 'POST') {
       const body = await readJson(req);
       const codigo = String(body.codigoFuncionario || '').trim().toUpperCase();
       const service = services.find((item) => item.codigo === body.servicioCodigo);
-      if (!demoEmployees.has(codigo)) return json(res, 401, { error: { code: 'FUNCIONARIO_NO_RECONOCIDO', message: 'Identifícate antes de emitir un vale.' }, correlationId });
+      const employee = demoEmployees.get(codigo);
+      if (!employee) return json(res, 401, { error: { code: 'FUNCIONARIO_NO_RECONOCIDO', message: 'Identifícate antes de emitir un vale.' }, correlationId });
       if (!service) return json(res, 422, { error: { code: 'SERVICIO_INVALIDO', message: 'El servicio seleccionado no existe.' }, correlationId });
-      if (!service.turnos.includes(demoEmployees.get(codigo).turno)) return json(res, 422, { error: { code: 'SERVICIO_FUERA_DE_TURNO', message: 'Este servicio no corresponde al turno de demostración.' }, correlationId });
+      if (!service.turnos.includes(employee.turno)) return json(res, 422, { error: { code: 'SERVICIO_FUERA_DE_TURNO', message: 'Este servicio no corresponde al turno de demostración.' }, correlationId });
+      if (!service.disponibleAhora) return json(res, 422, { error: { code: 'SERVICIO_FUERA_DE_HORARIO', message: 'Este servicio todavía está fuera de su ventana de emisión.' }, correlationId });
       if ([...issued.values()].some((voucher) => voucher.codigoFuncionario === codigo && voucher.servicioCodigo === service.codigo)) {
         return json(res, 409, { error: { code: 'VALE_DUPLICADO', message: 'Ya emitiste un vale de este servicio en esta demostración.' }, correlationId });
       }
@@ -110,8 +116,8 @@ async function handleRequest(req, res) {
         codigoFuncionario: codigo,
         servicioCodigo: service.codigo,
         servicioNombre: service.nombre,
-        valorClp: service.valoresClp[demoEmployees.get(codigo).perfil],
-        horario: `${service.inicio}–${service.fin}`,
+        valorClp: service.valoresClp[employee.perfil],
+        horario: `${service.ventanasPorTurno?.[employee.turno]?.inicio || service.inicio}–${service.ventanasPorTurno?.[employee.turno]?.fin || service.fin}`,
         emitidoEn: now.toISOString(),
         estado: 'IMPRESO',
         entorno: 'DEMO_VOLATIL'
