@@ -51,6 +51,16 @@ try {
   $env:APP_TEST_NOW_SANTIAGO = $testClock
   docker compose up --build -d --no-deps gateway orders-service graphql-gateway
   if (-not $?) { throw 'No se pudieron iniciar Gateway, Orders y GraphQL con el reloj de prueba controlado.' }
+  $gatewayReady = $false
+  for ($attempt = 0; $attempt -lt 60; $attempt++) {
+    try {
+      $health = Invoke-RestMethod 'http://localhost:8080/health' -TimeoutSec 3
+      if ($health.status -eq 'ok') { $gatewayReady = $true; break }
+    }
+    catch { }
+    Start-Sleep -Seconds 1
+  }
+  if (-not $gatewayReady) { throw 'Gateway did not become healthy after being rebuilt for the integration tests.' }
 
   npm run test:oracle
   if (-not $?) { throw 'Fallaron las pruebas de integración de Entrega 2.' }
