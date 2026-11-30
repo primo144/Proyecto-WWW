@@ -155,6 +155,7 @@ async function main() {
   status(employeeCreation, 201, 'employee and auth user creation');
   const newLogin = await signIn(newEmployeeCode, 'Temporal2026!');
   assert.equal(newLogin.user.codigoFuncionario, newEmployeeCode);
+  assert.equal(newLogin.user.id, employeeCreation.data.employee.id, 'Auth account ID must match the Clients employee ID');
   observe('P11', 'Clients and Auth services create a linked employee login', employeeCreation, { account: newEmployeeCode });
 
   const product = await call('/api/v1/inventory/products', {
@@ -173,7 +174,7 @@ async function main() {
     method: 'POST', token: admin.token,
     body: {
       codigo: `TEST_SERVICE_${testSuffix}`, nombre: 'Servicio Prueba', descripcion: 'Servicio temporal integración', esBase: false,
-      horarios: [{ numeroTurno: 1, horaInicio: '09:00', horaFin: '10:00' }],
+      horarios: [{ numeroTurno: 2, horaInicio: '20:00', horaFin: '22:00' }],
       valorizaciones: [{ perfilCodigo: newProfile.data.profile.codigo, valorClp: 5600 }]
     }
   });
@@ -185,6 +186,42 @@ async function main() {
   });
   status(shiftUpdate, 200, 'monthly shift update');
   observe('P14', 'Clients updates monthly shift and branch assignment', shiftUpdate, { shift: 2, branch: 'NORTE' });
+
+  const linkedProfile = await call('/api/v1/clients/employees/me', { token: newLogin.token });
+  status(linkedProfile, 200, 'newly created employee reads own profile');
+  assert.equal(linkedProfile.data.employee.id, newLogin.user.id);
+  assert.equal(linkedProfile.data.employee.codigoFuncionario, newEmployeeCode);
+  const linkedSummary = await call('/api/v1/graphql', {
+    method: 'POST', token: newLogin.token,
+    body: { query: 'query { miResumenComensal { funcionario { codigoFuncionario turnoActual { numeroTurno sucursalAsignadaCodigo } } serviciosDelTurno { codigo habilitadoAhora horarios { horaInicio horaFin } } partialErrors { subsystem code } } }' }
+  });
+  status(linkedSummary, 200, 'new employee GraphQL summary');
+  const employeeSummary = linkedSummary.data.data.miResumenComensal;
+  assert.equal(employeeSummary.funcionario.codigoFuncionario, newEmployeeCode);
+  assert.equal(employeeSummary.funcionario.turnoActual.numeroTurno, 2);
+  assert.equal(employeeSummary.funcionario.turnoActual.sucursalAsignadaCodigo, 'NORTE');
+  assert.deepEqual(employeeSummary.partialErrors, []);
+  const linkedVoucher = await call('/api/v1/orders/vouchers/issue', {
+    method: 'POST', token: newLogin.token,
+    body: { servicioCodigo: service.data.service.codigo, sucursalEmisionCodigo: 'NORTE' }
+  });
+  status(linkedVoucher, 201, 'new employee issues voucher for the assigned shift');
+  assert.equal(linkedVoucher.data.voucher.funcionarioId, newLogin.user.id);
+  assert.equal(linkedVoucher.data.voucher.sucursalEmisionCodigo, 'NORTE');
+  observe('P28', 'New employee account resolves to the linked Clients profile and supports GraphQL and voucher issue', linkedVoucher, {
+    employeeCode: newEmployeeCode,
+    employeeId: newLogin.user.id,
+    ownProfileStatus: linkedProfile.status,
+    graphqlStatus: linkedSummary.status,
+    assignedBranch: linkedVoucher.data.voucher.sucursalEmisionCodigo
+  });
+
+  const unlinkedAuthCreation = await call('/api/v1/auth/users', {
+    method: 'POST', token: admin.token,
+    body: { codigoFuncionario: `ORPHAN${testSuffix}`, password: 'Temporal2026!', role: 'FUNCIONARIO' }
+  });
+  status(unlinkedAuthCreation, 404, 'standalone Auth user creation is not published to browsers');
+  observe('P29', 'Auth accounts are created only through the linked Clients employee flow', unlinkedAuthCreation);
 
   const activeShiftEmployee = await signIn('EMP002');
   const issue = await call('/api/v1/orders/vouchers/issue', {
@@ -226,6 +263,55 @@ async function main() {
   });
   status(duplicateRedeem, 409, 'duplicate redemption');
   observe('P16', 'Voucher canje persists a payment computed from inventory and rejects replay', redeem, { voucherNumber: issue.data.voucher.numeroVale, paymentId: paymentRead.data.transactions[0].id, duplicateStatus: duplicateRedeem.status });
+
+  const surplusVoucher = await call('/api/v1/orders/vouchers/additional', {
+    method: 'POST', token: admin.token,
+    body: {
+      tipoVale: 'ADICIONAL_REUNION', funcionarioCodigo: 'EMP001', servicioCodigo: 'REUNION_COFFEE',
+      sucursalEmisionCodigo: 'CENTRAL', motivoAdicional: `Prueba de saldo a favor ${testSuffix}`, imprimirInmediato: true
+    }
+  });
+  status(surplusVoucher, 201, 'additional voucher for surplus-balance scenario');
+  assert.equal(surplusVoucher.data.voucher.estado, 'IMPRESO');
+  const lowCostProduct = menu.data.products.find((item) => item.codigo === 'PROD-003');
+  assert.ok(lowCostProduct, 'PROD-003 must be available for surplus-balance test');
+  const surplusRedeem = await call(`/api/v1/orders/vouchers/${encodeURIComponent(surplusVoucher.data.voucher.numeroVale)}/redeem`, {
+    method: 'POST', token: cashier.token,
+    body: { casinoCodigo: 'CASINO_CENTRAL_COMEDOR', items: [{ productoId: lowCostProduct.id, cantidad: 1 }], metodoPagoDiferencia: 'NO_APLICA' }
+  });
+  status(surplusRedeem, 201, 'consumption below voucher value is redeemed');
+  assert.equal(surplusRedeem.data.redemption.totalConsumoClp, 1800);
+  assert.equal(surplusRedeem.data.redemption.valorValeClp, 5000);
+  assert.equal(surplusRedeem.data.redemption.saldoAFavorClp, 3200);
+  assert.equal(surplusRedeem.data.paymentTransaction.saldoAFavorClp, 3200);
+  assert.equal(surplusRedeem.data.paymentTransaction.diferenciaPagadaClp, 0);
+  const persistedSurplus = await call(`/api/v1/payments/transactions?valeId=${encodeURIComponent(surplusVoucher.data.voucher.id)}`, { token: cashier.token });
+  status(persistedSurplus, 200, 'persisted voucher surplus lookup');
+  assert.equal(persistedSurplus.data.transactions.length, 1);
+  assert.equal(persistedSurplus.data.transactions[0].saldoAFavorClp, 3200);
+  observe('P30', 'Lower consumption persists the correct voucher surplus balance', surplusRedeem, {
+    voucherNumber: surplusVoucher.data.voucher.numeroVale,
+    consumption: surplusRedeem.data.redemption.totalConsumoClp,
+    voucherValue: surplusRedeem.data.redemption.valorValeClp,
+    persistedBalance: persistedSurplus.data.transactions[0].saldoAFavorClp
+  });
+
+  const turnThree = await signIn('EMP003');
+  const turnThreeSummary = await call('/api/v1/graphql', {
+    method: 'POST', token: turnThree.token,
+    body: { query: 'query { miResumenComensal { serviciosDelTurno { codigo horarios { horaInicio horaFin } } partialErrors { subsystem code } } }' }
+  });
+  status(turnThreeSummary, 200, 'turn-three breakfast and dinner summary');
+  const turnThreeServices = turnThreeSummary.data.data.miResumenComensal.serviciosDelTurno;
+  const turnThreeBreakfast = turnThreeServices.find((item) => item.codigo === 'DESAYUNO');
+  assert.ok(turnThreeBreakfast, 'DESAYUNO must be configured for shift 3');
+  assert.ok(turnThreeBreakfast.horarios.some((window) => window.horaInicio === '04:00' && window.horaFin === '08:00'));
+  assert.ok(turnThreeServices.some((item) => item.codigo === 'CENA2'));
+  assert.deepEqual(turnThreeSummary.data.data.miResumenComensal.partialErrors, []);
+  observe('P31', 'Turn 3 includes its seeded CENA2 and early DESAYUNO window', turnThreeSummary, {
+    services: turnThreeServices.map((item) => item.codigo),
+    breakfastWindow: turnThreeBreakfast.horarios.find((window) => window.horaInicio === '04:00' && window.horaFin === '08:00')
+  });
 
   const tampered = await call(`/api/v1/orders/vouchers/${issue.data.voucher.numeroVale}/redeem`, {
     method: 'POST', token: cashier.token,

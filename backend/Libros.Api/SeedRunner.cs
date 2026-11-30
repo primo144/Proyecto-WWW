@@ -93,6 +93,8 @@ public static class SeedRunner
                     await Execute(c, "MERGE INTO INVENTORY_SVC.VALUATIONS t USING (SELECT :service SERVICE_ID,:profile PROFILE_CODE FROM dual) s ON (t.SERVICE_ID=s.SERVICE_ID AND t.PROFILE_CODE=s.PROFILE_CODE) WHEN MATCHED THEN UPDATE SET t.AMOUNT_CLP=:amount,t.ACTIVE=1 WHEN NOT MATCHED THEN INSERT(ID,SERVICE_ID,PROFILE_CODE,AMOUNT_CLP,ACTIVE) VALUES(:id,:service,:profile,:amount,1)",
                         ("id", Guid.NewGuid().ToString()), ("service", service.Id), ("profile", profile), ("amount", service.Amount));
             }
+            await Execute(c, "MERGE INTO INVENTORY_SVC.SERVICE_WINDOWS t USING (SELECT s.ID SERVICE_ID,3 SHIFT_NUMBER FROM INVENTORY_SVC.FOOD_SERVICES s WHERE s.CODE='DESAYUNO') source ON (t.SERVICE_ID=source.SERVICE_ID AND t.SHIFT_NUMBER=source.SHIFT_NUMBER) WHEN MATCHED THEN UPDATE SET t.START_TIME='04:00',t.END_TIME='08:00' WHEN NOT MATCHED THEN INSERT(ID,SERVICE_ID,SHIFT_NUMBER,START_TIME,END_TIME) VALUES(:id,source.SERVICE_ID,3,'04:00','08:00')",
+                ("id", Guid.NewGuid().ToString()));
             var products = new[]
             {
                 ("50000000-0000-4000-8000-000000000001","PROD-001","Sándwich ave palta","Sándwiches",6500),

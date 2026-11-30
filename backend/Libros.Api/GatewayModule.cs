@@ -87,7 +87,7 @@ public static class GatewayModule
         if (!Methods.Contains(method, StringComparer.Ordinal)) return null;
         if (path is "/api/v1/auth/login" or "/api/v1/auth/refresh")
             return new("auth", path.Replace("/api/v1/auth", "/auth", StringComparison.Ordinal), true);
-        if (path.StartsWith("/api/v1/auth/", StringComparison.Ordinal))
+        if (path == "/api/v1/auth/logout")
             return new("auth", path.Replace("/api/v1/auth", "/auth", StringComparison.Ordinal), false);
         if (path == "/api/v1/public/products") return new("inventory", "/public/products", true);
         if (path == "/api/v1/public/branches") return new("clients", "/public/branches", true);

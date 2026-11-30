@@ -7,7 +7,7 @@ Este anexo vincula la pauta de Unidad 2 con el backend ejecutable de `Entrega-2`
 | ID | Supuesto explícito | Consecuencia / cómo se comprueba | Límite pendiente |
 | --- | --- | --- | --- |
 | A01 | La estimación de 2.000 vales/día proviene del caso y del aumento proyectado de dotación; no hay telemetría productiva entregada. | Se usa como contexto del ADR-001 y no como capacidad medida. | Reemplazar con datos reales al disponer de ellos. |
-| A02 | En ausencia de un perfil de concurrencia del curso, se caracteriza el stack con 10 usuarios durante 5 min y una ráfaga de 25 durante 1 min. Alterna catálogo público y resumen GraphQL autenticado con pausas sintéticas de 5 s / 3 s. | `npm run test:oracle:load` informa solicitudes/s, p50/p95/p99/máximo y conteos HTTP; toma CPU/memoria de los contenedores Compose cada 10 s. | No representa un modelo estadístico de usuarios reales ni dimensiona producción. |
+| A02 | En ausencia de un perfil de concurrencia del curso, se caracteriza el stack con 10 usuarios durante 5 min y una ráfaga de 25 durante 1 min. Alterna catálogo público y resumen GraphQL autenticado con pausas sintéticas de 5 s / 3 s. | `npm run test:oracle:load` informa solicitudes/s, p50/p95/p99/máximo y conteos HTTP; toma CPU/memoria de los contenedores Compose cada 10 s. La última corrida: sostenida 600 solicitudes/2 req/s/p95 41 ms; ráfaga 500/8,31 req/s/p95 41 ms; 0 fallos en ambas. | No representa un modelo estadístico de usuarios reales ni dimensiona producción. |
 | A03 | El requisito de emisión <2 s es el umbral funcional existente para una operación normal aislada. No se definió umbral p95 de carga. | El smoke test mide la emisión normal; el informe de carga publica p95 sin convertirlo en SLA. | Acordar SLO con la contraparte antes de afirmar capacidad. |
 | A04 | Se usa America/Santiago para turnos, vigencias y notificaciones; CI fija un reloj de prueba a las 21:00 para habilitar CENA1 de turno 2. | El runbook calcula offset DST con la base TZ del runner y revierte servicios a Production al terminar. | Confirmar reglas de calendario/feriados con negocio. |
 | A05 | El acceso de funcionarios usa código y contraseña; tarjeta/biometría quedan fuera del alcance actual. | Auth usa PBKDF2, JWT, sesiones persistidas, revocación y rotación de refresh. | El caso no proporcionó un proveedor de identidad corporativo. |
@@ -27,13 +27,13 @@ Este anexo vincula la pauta de Unidad 2 con el backend ejecutable de `Entrega-2`
 | M1: servicios derivados de pantallas, entradas/salidas y contratos | Sección 3 de este anexo; DTO en `backend/Libros.Api/Contracts.cs`; ruta externa en `GatewayModule.cs` | `tests/oracle/entrega2-smoke.mjs`; evidencia `summary.json` |
 | M2: dominio OO, clases, relaciones y multiplicidades | `INFORME_UNIDAD_2_BACKEND.md`, Módulo 2; justificación abajo | Build .NET + persistencia Oracle; constraints en `db/oracle/01-create-users.sql` |
 | M3: sistemas y dependencias/integraciones | Módulo 3 del informe; diagrama de secuencia en sección 5 | Compose, health checks, integración de emisión/canje y GraphQL |
-| M4: stakeholders y autorización por operación | Matriz completa en sección 4; rol y titularidad evaluados en los servicios | P02–P06, P22–P27 y pruebas de los roles de browser |
+| M4: stakeholders y autorización por operación | Matriz completa en sección 4; rol y titularidad evaluados en los servicios | P02–P06, P22–P31 y pruebas de los roles de browser |
 | M5: Gateway, componentes, políticas y frontera de confianza | UML de clases del Gateway en sección 5; configuración en `GatewayModule.cs` | P24–P26, correlation ID, rate limits; prueba de puertos privados |
 | M6: credenciales de servicios e integración | Inventario simbólico abajo; variables Compose en `docker-compose.yml` | No se escriben secretos en reportes; `LOCAL/` excluido del contexto Git |
 | M7: seguridad y ciclo de vida de datos | Clasificación/retención en sección 6; seguridad del backend en el informe M7 | IDOR, RBAC, cabeceras falsificadas, revocación y replay de refresh |
 | M8: GraphQL Gateway conectado a interfaces | Módulo 8 del informe; GraphQL visible en la UI de tótem | P07–P09 y ensayo con GraphQL desde browser/carga |
-| M9: decisión razonada sobre big data/gRPC y desempeño | ADR-001 y supuestos A01–A03; perfiles de carga | `load-report-*.json` incluye p95/RPS y máximos CPU/RAM por contenedor |
-| M10: backend funcional, persistencia, despliegue y pruebas | `.github/workflows/ci.yml`, Compose, PowerShell runbook | CI compila, levanta Oracle, prueba API/UI, perfila y adjunta evidencias |
+| M9: decisión razonada sobre big data/gRPC y desempeño | ADR-001 y supuestos A01–A03; perfiles de carga | [`load-report-2026-11-29T22-21-53-482Z.json`](evidencias/entrega-2/load-report-2026-11-29T22-21-53-482Z.json): p95/RPS, errores y CPU/RAM por contenedor |
+| M10: backend funcional, persistencia, despliegue y pruebas | `.github/workflows/ci.yml`, Compose, PowerShell runbook | CI compila, levanta Oracle, prueba API/UI, perfila y adjunta evidencias; corrida local consolidada abajo |
 
 ## 3. Catálogo de contratos HTTP externos
 
@@ -47,7 +47,6 @@ Todo request JSON usa `Content-Type: application/json`; respuestas JSON incluyen
 | Sesión | `POST /api/v1/auth/login` | `codigoFuncionario`, `password` | `200 { accessToken, refreshToken, expiresIn, user }` | Anónimo |
 | Sesión | `POST /api/v1/auth/refresh` | `refreshToken` | nuevos tokens; rota refresh | Anónimo con refresh válido |
 | Sesión | `POST /api/v1/auth/logout` | Bearer access | `200 { ok, message }` | Usuario autenticado |
-| Cuenta Auth | `POST /api/v1/auth/users` | código, contraseña, rol | `201 { id, codigoFuncionario, role, activo }` | Admin; gestión administrativa de cuenta |
 | Funcionario | `GET /api/v1/clients/employees/me` | Bearer | `200 { employee }` | Usuario autenticado; ficha propia |
 | Funcionarios | `GET /api/v1/clients/employees?ids=...` | filtro opcional | `200 { employees }` | Admin |
 | Funcionarios | `POST /api/v1/clients/employees` | ficha, rol, perfil, turno, password | `201 { employee }`; crea cuenta Auth ligada | Admin |
@@ -113,7 +112,7 @@ El gateway exige Bearer en todas las rutas salvo las expresamente públicas. Cad
 | --- | --- | --- | --- | --- | --- |
 | `GET public/products`, `GET public/branches`, `POST auth/login`, `POST auth/refresh` | Sí | Sí | Sí | Sí | Respuesta pública limitada; refresh debe ser válido |
 | `POST auth/logout` | No | Sí | Sí | Sí | Revoca sesión persistida |
-| `POST auth/users` | No | No | No | Sí | Crea cuenta; el alta de persona enlazada usa el flujo de Clients |
+| Alta de cuenta | No | No | No | Sí, mediante `POST clients/employees` | Clients crea el empleado y solicita a Auth una cuenta interna con el mismo ID; no se publica un alta aislada de usuarios Auth |
 | `GET clients/branches`, `GET clients/profiles`, `GET inventory/products/services/valuations` | No | Sí | Sí | Sí | Lectura autenticada |
 | `GET clients/employees/me`, `GET clients/employees/{id}` | No | Propia | Propia | Sí | Admin puede consultar fichas; otro funcionario recibe 403 |
 | `GET clients/employees` | No | No | No | Sí | `ids` opcional y acotado |
@@ -134,6 +133,8 @@ El gateway exige Bearer en todas las rutas salvo las expresamente públicas. Cad
 | `POST graphql` | No | Sí | Sí | Sí | Query/resolvers autorizan de nuevo por identidad y rol |
 | `POST payments/transactions/settle` | No publicada | No publicada | No publicada | No publicada | Sólo Orders→Payments dentro de la red; el Gateway responde 404 para evitar importes/identidades enviados por browser |
 | Rutas `/internal/*` y `/health` de servicios internos | No publicadas | No publicadas | No publicadas | No publicadas | Allowlist del Gateway responde 404; red Compose interna |
+
+Los IDs Auth y Clients de un funcionario creado desde Administración se comparten deliberadamente: Auth usa el ID como sujeto de sesión y Clients lo usa como clave de la ficha. La prueba P11/P28 verifica que el nuevo funcionario inicia sesión, carga su resumen GraphQL y puede emitir según su turno/sucursal. El alta de cuentas Auth no se publica por separado, para evitar identidades operativas sin ficha asociada.
 
 **Supuesto/riesgo a revisar:** el código actual deja que cualquier identidad autenticada distinta de `FUNCIONARIO` pase `AuthorizeOwner` en lectura/impresión de vale; el flujo previsto usa Admin/Cajero para operación, pero conviene confirmar si un cajero debe poder consultar o imprimir un vale por ID además de buscarlo para canje.
 

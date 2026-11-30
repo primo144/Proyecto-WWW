@@ -49,8 +49,8 @@ try {
 
   $env:DOTNET_ENVIRONMENT = 'Testing'
   $env:APP_TEST_NOW_SANTIAGO = $testClock
-  docker compose up --build -d --no-deps orders-service graphql-gateway
-  if (-not $?) { throw 'No se pudieron iniciar orders-service y GraphQL con el reloj de prueba controlado.' }
+  docker compose up --build -d --no-deps gateway orders-service graphql-gateway
+  if (-not $?) { throw 'No se pudieron iniciar Gateway, Orders y GraphQL con el reloj de prueba controlado.' }
 
   npm run test:oracle
   if (-not $?) { throw 'Fallaron las pruebas de integración de Entrega 2.' }
@@ -67,5 +67,5 @@ try {
 finally {
   Remove-Item Env:DOTNET_ENVIRONMENT -ErrorAction SilentlyContinue
   Remove-Item Env:APP_TEST_NOW_SANTIAGO -ErrorAction SilentlyContinue
-  docker compose up -d --no-deps orders-service graphql-gateway
+  docker compose up -d --no-deps gateway orders-service graphql-gateway
 }

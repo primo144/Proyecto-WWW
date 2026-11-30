@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-11-29T22:27:54.146Z",
+  "gateway": "http://localhost:8080",
+  "workloadBasis": "Supuesto de laboratorio derivado de una proyección del caso de 2.000 vales/día; concurrencia y think time son perfiles sintéticos, no mediciones de usuarios reales.",
+  "scenarios": [
+    {
+      "name": "proyección sostenida",
+      "users": 10,
+      "durationMs": 300374,
+      "thinkTimeMs": 5000,
+      "requests": 600,
+      "requestsPerSecond": 2,
+      "latencyMs": {
+        "p50": 24,
+        "p95": 41,
+        "p99": 89,
+        "max": 100
+      },
+      "httpStatusCounts": {
+        "200": 600
+      },
+      "failedRequests": 0,
+      "requestErrors": []
+    },
+    {
+      "name": "ráfaga",
+      "users": 25,
+      "durationMs": 60156,
+      "thinkTimeMs": 3000,
+      "requests": 500,
+      "requestsPerSecond": 8.31,
+      "latencyMs": {
+        "p50": 27,
+        "p95": 41,
+        "p99": 60,
+        "max": 65
+      },
+      "httpStatusCounts": {
+        "200": 500
+      },
+      "failedRequests": 0,
+      "requestErrors": []
+    }
+  ],
+  "dockerResources": {
+    "libros_api_gateway": {
+      "samples": 30,
+      "maxCpuPercent": 4.58,
+      "maxMemoryMiB": 73.2
+    },
+    "libros_auth_service": {
+      "samples": 30,
+      "maxCpuPercent": 3.41,
+      "maxMemoryMiB": 133.9
+    },
+    "libros_clients_service": {
+      "samples": 30,
+      "maxCpuPercent": 4.32,
+      "maxMemoryMiB": 147.4
+    },
+    "libros_frontend": {
+      "samples": 30,
+      "maxCpuPercent": 2.37,
+      "maxMemoryMiB": 11.83
+    },
+    "libros_graphql_gateway": {
+      "samples": 30,
+      "maxCpuPercent": 16.25,
+      "maxMemoryMiB": 92.16
+    },
+    "libros_inventory_service": {
+      "samples": 30,
+      "maxCpuPercent": 4.42,
+      "maxMemoryMiB": 165.8
+    },
+    "libros_oracle": {
+      "samples": 30,
+      "maxCpuPercent": 7.65,
+      "maxMemoryMiB": 2441.216
+    },
+    "libros_orders_service": {
+      "samples": 30,
+      "maxCpuPercent": 6.29,
+      "maxMemoryMiB": 102.4
+    },
+    "libros_payments_service": {
+      "samples": 30,
+      "maxCpuPercent": 7.76,
+      "maxMemoryMiB": 109.4
+    }
+  },
+  "resourceSamplingError": null
+}

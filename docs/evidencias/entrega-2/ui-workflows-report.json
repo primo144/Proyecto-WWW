@@ -1,0 +1,39 @@
+{
+  "generatedAt": "2026-11-29T22:21:52.762Z",
+  "browser": "chrome.exe",
+  "browserVersion": "158.0.8127.37",
+  "viewport": "1440x900 (emulated, headless)",
+  "result": "PASSED",
+  "fixture": {
+    "voucherNumber": "VAL-20261129-AECE7C",
+    "surplusVoucherNumber": "VAL-20261129-101BC0",
+    "issuedAs": "ADICIONAL_REUNION",
+    "testAccounts": [
+      "EMP001",
+      "CAJ001"
+    ]
+  },
+  "checks": [
+    {
+      "flow": "Funcionario imprime vale adicional pendiente en el tótem",
+      "status": 200,
+      "screenshot": "ui-totem-vale-impreso.png"
+    },
+    {
+      "flow": "Cajero busca vale, agrega producto y registra canje/liquidación con diferencia",
+      "status": 201,
+      "voucherStatus": "CANJEADO",
+      "paymentStatus": "LIQUIDADO",
+      "screenshot": "ui-caja-vale-canjeado.png"
+    },
+    {
+      "flow": "Cajero canjea una compra menor al valor y ve el saldo a favor persistido",
+      "status": 201,
+      "consumption": 1800,
+      "surplusBalance": 3200,
+      "screenshot": "ui-caja-saldo-favor.png"
+    }
+  ],
+  "apiFailures": [],
+  "browserErrors": []
+}

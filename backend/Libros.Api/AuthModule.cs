@@ -64,20 +64,6 @@ public static class AuthModule
             return Results.Ok(new { ok = true, message = "Sesión revocada." });
         });
 
-        app.MapPost("/auth/users", async (CreateAuthUserRequest body, HttpContext context, CancellationToken ct) =>
-        {
-            RequestContext.RequireRole(context, "ADMINISTRADOR");
-            if (body.Password.Length < 10 || body.Password.Length > 200 || body.CodigoFuncionario.Length is < 3 or > 32 || !new[] { "FUNCIONARIO", "CAJERO", "ADMINISTRADOR" }.Contains(body.Role))
-                throw new DomainException(400, "VALIDATION_ERROR", "Los datos de la cuenta no cumplen las reglas de seguridad.");
-            var id = Guid.NewGuid().ToString();
-            await db.ExecuteAsync("INSERT INTO AUTH_SVC.USERS (ID,EMPLOYEE_CODE,PASSWORD_HASH,USER_ROLE,ACTIVE) VALUES (:id,:code,:hash,:role,1)", c =>
-            {
-                OracleStore.AddText(c, "id", id); OracleStore.AddText(c, "code", body.CodigoFuncionario.ToUpperInvariant());
-                OracleStore.AddText(c, "hash", Passwords.Hash(body.Password)); OracleStore.AddText(c, "role", body.Role);
-            }, ct);
-            return Results.Created($"/auth/users/{id}", new { id, codigoFuncionario = body.CodigoFuncionario.ToUpperInvariant(), role = body.Role, activo = true });
-        });
-
         app.MapPost("/internal/verify", async (HttpContext context, CancellationToken ct) =>
         {
             if (!InternalSecurity.IsAuthorized(context)) throw new DomainException(401, "INVALID_INTERNAL_IDENTITY", "Identidad de servicio no válida.");
@@ -93,22 +79,20 @@ public static class AuthModule
             return Results.Ok(new { user });
         });
 
-        app.MapPost("/internal/users", async (CreateAuthUserRequest body, HttpContext context, CancellationToken ct) =>
+        app.MapPost("/internal/users", async (CreateLinkedAuthUserRequest body, HttpContext context, CancellationToken ct) =>
         {
             if (!InternalSecurity.IsAuthorized(context)) throw new DomainException(401, "INVALID_INTERNAL_IDENTITY", "Identidad de servicio no válida.");
             RequestContext.RequireRole(context, "ADMINISTRADOR");
-            if (body.Password.Length < 10 || body.CodigoFuncionario.Length is < 3 or > 32 || !new[] { "FUNCIONARIO", "CAJERO", "ADMINISTRADOR" }.Contains(body.Role))
+            if (!Guid.TryParse(body.UserId, out _) || body.Password.Length < 10 || body.Password.Length > 200 || body.CodigoFuncionario.Length is < 3 or > 32 || !new[] { "FUNCIONARIO", "CAJERO", "ADMINISTRADOR" }.Contains(body.Role))
                 throw new DomainException(400, "VALIDATION_ERROR", "Los datos de la cuenta no cumplen las reglas de seguridad.");
-            var id = Guid.NewGuid().ToString();
             await db.ExecuteAsync("INSERT INTO AUTH_SVC.USERS (ID,EMPLOYEE_CODE,PASSWORD_HASH,USER_ROLE,ACTIVE) VALUES (:id,:code,:hash,:role,1)", c =>
             {
-                OracleStore.AddText(c, "id", id); OracleStore.AddText(c, "code", body.CodigoFuncionario.ToUpperInvariant());
+                OracleStore.AddText(c, "id", body.UserId); OracleStore.AddText(c, "code", body.CodigoFuncionario.ToUpperInvariant());
                 OracleStore.AddText(c, "hash", Passwords.Hash(body.Password)); OracleStore.AddText(c, "role", body.Role);
             }, ct);
-            return Results.Created($"/auth/users/{id}", new { id, codigoFuncionario = body.CodigoFuncionario.ToUpperInvariant(), role = body.Role, activo = true });
+            return Results.Created($"/internal/users/{body.UserId}", new { id = body.UserId, codigoFuncionario = body.CodigoFuncionario.ToUpperInvariant(), role = body.Role, activo = true });
         });
     }
 }
 
 public sealed record RefreshRequest(string RefreshToken);
-public sealed record CreateAuthUserRequest(string CodigoFuncionario, string Password, string Role);

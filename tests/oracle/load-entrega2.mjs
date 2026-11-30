@@ -86,14 +86,14 @@ async function sampleResources(stopSignal, output) {
 }
 
 function summarize(samples, durationMs) {
-  const sorted = [...samples].sort((a, b) => a - b);
-  const percentile = (p) => sorted.length ? Math.round(sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)]) : null;
+  const sorted = [...samples].sort((a, b) => a.durationMs - b.durationMs);
+  const percentile = (p) => sorted.length ? Math.round(sorted[Math.min(sorted.length - 1, Math.ceil(p * sorted.length) - 1)].durationMs) : null;
   const counts = Object.fromEntries([...new Set(samples.map((sample) => sample.status))].map((status) => [status, samples.filter((sample) => sample.status === status).length]));
   const failures = samples.filter((sample) => sample.status < 200 || sample.status >= 300);
   return {
     requests: samples.length,
     requestsPerSecond: Number((samples.length / (durationMs / 1000)).toFixed(2)),
-    latencyMs: { p50: percentile(0.50), p95: percentile(0.95), p99: percentile(0.99), max: sorted.length ? Math.round(sorted.at(-1)) : null },
+    latencyMs: { p50: percentile(0.50), p95: percentile(0.95), p99: percentile(0.99), max: sorted.length ? Math.round(sorted.at(-1).durationMs) : null },
     httpStatusCounts: counts,
     failedRequests: failures.length,
     requestErrors: failures.slice(0, 10).map(({ status, path: route, error }) => ({ status, path: route, ...(error ? { error } : {}) }))
@@ -162,6 +162,7 @@ try {
   console.log(JSON.stringify({ reportPath: path.relative(root, reportPath), scenarios: results, dockerResources: report.dockerResources }, null, 2));
   assert.ok(Object.values(report.dockerResources).some((stats) => stats.samples > 0), 'Docker CPU/memory samples are required for the Unit 2 evidence');
   assert.ok(results.every((scenario) => scenario.failedRequests === 0), 'load scenarios must not return non-2xx responses');
+  assert.ok(results.every((scenario) => Number.isFinite(scenario.latencyMs.p50) && Number.isFinite(scenario.latencyMs.p95) && Number.isFinite(scenario.latencyMs.p99) && Number.isFinite(scenario.latencyMs.max)), 'latency statistics must be numeric and computed from request durations');
 } catch (error) {
   failure = error;
 } finally {
