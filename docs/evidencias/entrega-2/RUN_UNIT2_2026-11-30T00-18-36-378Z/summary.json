@@ -1,0 +1,306 @@
+{
+  "runId": "RUN_UNIT2_2026-11-30T00-18-36-378Z",
+  "generatedAt": "2026-11-30T00:18:38.490Z",
+  "gateway": "http://localhost:8080",
+  "environment": "Testing",
+  "clockOverride": "2026-11-29T21:00:00-03:00",
+  "passed": 32,
+  "failed": 0,
+  "items": [
+    {
+      "id": "P00",
+      "title": "Gateway health",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "282341a4-5ae0-4305-a2ea-15275159b70d",
+      "durationMs": 127,
+      "service": "api-gateway"
+    },
+    {
+      "id": "P01",
+      "title": "Anonymous catalog query backed by Oracle",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "28887821-27d9-4070-8e31-8ff7482fe7da",
+      "durationMs": 52,
+      "rows": 5
+    },
+    {
+      "id": "P02",
+      "title": "Anonymous access is rejected",
+      "result": "PASSED",
+      "httpStatus": 401,
+      "correlationId": "01348cf9-44ee-47cb-8d46-8e7ca1cc9773",
+      "durationMs": 24
+    },
+    {
+      "id": "P22",
+      "title": "Anonymous voucher issuance is denied before business processing",
+      "result": "PASSED",
+      "httpStatus": 401,
+      "correlationId": "30a48bf5-bac6-4169-bfed-4c4166d496de",
+      "durationMs": 11
+    },
+    {
+      "id": "P26",
+      "title": "GraphQL aggregation requires a verified session",
+      "result": "PASSED",
+      "httpStatus": 401,
+      "correlationId": "48c74084-fd5c-4155-8f5c-9098804e5aee",
+      "durationMs": 15
+    },
+    {
+      "id": "P03",
+      "title": "PBKDF2 login and persistent session",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "5f4a3d7d-23aa-4b23-b448-8ec6ac5d870a",
+      "durationMs": 54,
+      "account": "EMP001",
+      "role": "FUNCIONARIO"
+    },
+    {
+      "id": "P04",
+      "title": "Authorized employee reads own profile",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "6594a1a6-9b2b-47f6-88ca-5300b2f59340",
+      "durationMs": 19
+    },
+    {
+      "id": "P05",
+      "title": "Cross-employee IDOR is rejected",
+      "result": "PASSED",
+      "httpStatus": 403,
+      "correlationId": "87071e07-bd51-4adb-a092-6ac35b750dfa",
+      "durationMs": 8
+    },
+    {
+      "id": "P06",
+      "title": "Non-admin audit access is rejected",
+      "result": "PASSED",
+      "httpStatus": 403,
+      "correlationId": "5ef114e0-45a7-4e59-8719-000a03405645",
+      "durationMs": 21
+    },
+    {
+      "id": "P23",
+      "title": "Spoofed role and user headers cannot elevate a verified employee",
+      "result": "PASSED",
+      "httpStatus": 403,
+      "correlationId": "6a45ded5-c989-4e9a-b738-03f35f727d4e",
+      "durationMs": 9
+    },
+    {
+      "id": "P24",
+      "title": "Internal auth endpoints are absent from the public gateway allowlist",
+      "result": "PASSED",
+      "httpStatus": 404,
+      "correlationId": "7efda837-fdd5-4aac-b946-fa9a3f3f8368",
+      "durationMs": 11
+    },
+    {
+      "id": "P25",
+      "title": "Browser cannot bypass Orders and submit arbitrary settlement fields",
+      "result": "PASSED",
+      "httpStatus": 404,
+      "correlationId": "5ecf10a3-3443-4628-9177-a8164593fda3",
+      "durationMs": 15
+    },
+    {
+      "id": "P07",
+      "title": "GraphQL summary aggregates clients, inventory, orders and payments",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "cb04e6d1-fd21-4e0e-843c-7db0de630d63",
+      "durationMs": 527,
+      "serviceRows": 2,
+      "branches": 2,
+      "partialErrors": 0
+    },
+    {
+      "id": "P08",
+      "title": "GraphQL depth limit rejects a depth-five query",
+      "result": "PASSED",
+      "httpStatus": 400,
+      "correlationId": "3c066f2a-1cd2-4b09-93f2-85f0b83aaeb1",
+      "durationMs": 20
+    },
+    {
+      "id": "P09",
+      "title": "GraphQL alias and complexity limits reject abuse",
+      "result": "PASSED",
+      "httpStatus": 400,
+      "correlationId": "1b165c06-e481-437b-9665-32921b2523df",
+      "durationMs": 14
+    },
+    {
+      "id": "P10",
+      "title": "Clients service creates a profile",
+      "result": "PASSED",
+      "httpStatus": 201,
+      "correlationId": "37fa6f60-7ea1-4384-be79-a318678379a2",
+      "durationMs": 34,
+      "profileCode": "TEST_PROFILE_MX2ISE4G"
+    },
+    {
+      "id": "P11",
+      "title": "Clients and Auth services create a linked employee login",
+      "result": "PASSED",
+      "httpStatus": 201,
+      "correlationId": "37fe62b4-818e-45a5-8aab-900210de45ee",
+      "durationMs": 78,
+      "account": "TEST2ISE4G"
+    },
+    {
+      "id": "P12",
+      "title": "Inventory creates and updates authoritative product availability",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "559711e6-5dbb-4640-a153-188634805dba",
+      "durationMs": 32,
+      "productCode": "TEST_MX2ISE4G"
+    },
+    {
+      "id": "P13",
+      "title": "Inventory creates an extensible service, schedule and valuation",
+      "result": "PASSED",
+      "httpStatus": 201,
+      "correlationId": "5d6214f9-dba1-456b-aada-e9d30880ab6d",
+      "durationMs": 48,
+      "serviceCode": "TEST_SERVICE_MX2ISE4G"
+    },
+    {
+      "id": "P14",
+      "title": "Clients updates monthly shift and branch assignment",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "3591ad50-5f2a-4b54-aa6e-d34e689d275a",
+      "durationMs": 21,
+      "shift": 2,
+      "branch": "NORTE"
+    },
+    {
+      "id": "P28",
+      "title": "New employee account resolves to the linked Clients profile and supports GraphQL and voucher issue",
+      "result": "PASSED",
+      "httpStatus": 201,
+      "correlationId": "c036f4e1-7ad4-40d0-81fd-fbf48513d5cd",
+      "durationMs": 142,
+      "employeeCode": "TEST2ISE4G",
+      "employeeId": "2e2cea86-d04c-4d2e-b6a5-3ec754b46c30",
+      "ownProfileStatus": 200,
+      "graphqlStatus": 200,
+      "assignedBranch": "NORTE"
+    },
+    {
+      "id": "P29",
+      "title": "Auth accounts are created only through the linked Clients employee flow",
+      "result": "PASSED",
+      "httpStatus": 404,
+      "correlationId": "4d5eb0c5-c5bc-4cb6-9143-86960a58e700",
+      "durationMs": 16
+    },
+    {
+      "id": "P15",
+      "title": "Normal voucher issue is persisted below RF2 and duplicate is rejected",
+      "result": "PASSED",
+      "httpStatus": 201,
+      "correlationId": "9454a019-1590-4a57-b4b9-a8877579c632",
+      "durationMs": 31,
+      "voucherNumber": "VAL-20261129-B45D66",
+      "duplicateStatus": 409
+    },
+    {
+      "id": "P27",
+      "title": "Cashier role cannot create or administer inventory",
+      "result": "PASSED",
+      "httpStatus": 403,
+      "correlationId": "0b266bf8-7a5b-4a92-830f-71073b7dd551",
+      "durationMs": 16
+    },
+    {
+      "id": "P16",
+      "title": "Voucher canje persists a payment computed from inventory and rejects replay",
+      "result": "PASSED",
+      "httpStatus": 201,
+      "correlationId": "cb6cf88b-3ff7-410c-b54f-290fa106aaf9",
+      "durationMs": 79,
+      "voucherNumber": "VAL-20261129-B45D66",
+      "paymentId": "27c90986-4bf6-43ef-b14d-3d6138674a16",
+      "duplicateStatus": 409
+    },
+    {
+      "id": "P30",
+      "title": "Lower consumption persists the correct voucher surplus balance",
+      "result": "PASSED",
+      "httpStatus": 201,
+      "correlationId": "626a717e-a3ca-4695-badd-a9244b2bd195",
+      "durationMs": 20,
+      "voucherNumber": "VAL-20261129-1388C3",
+      "consumption": 1800,
+      "voucherValue": 5000,
+      "persistedBalance": 3200
+    },
+    {
+      "id": "P31",
+      "title": "Turn 3 includes its seeded CENA2 and early DESAYUNO window",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "a8029a26-756f-4218-85a0-a3f5d6c009fb",
+      "durationMs": 13,
+      "services": [
+        "CENA2",
+        "DESAYUNO"
+      ],
+      "breakfastWindow": {
+        "horaInicio": "04:00",
+        "horaFin": "08:00"
+      }
+    },
+    {
+      "id": "P17",
+      "title": "Request validation rejects prices supplied by a browser",
+      "result": "PASSED",
+      "httpStatus": 400,
+      "correlationId": "adfb419a-8a02-41b0-84c9-6e3a2e1169fe",
+      "durationMs": 10
+    },
+    {
+      "id": "P18",
+      "title": "Oracle stored procedure generates and dispatches sandbox notices",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "c6ab4357-5c8f-4310-a268-422cbd841d44",
+      "durationMs": 71,
+      "totalProcessed": 8,
+      "sandboxDelivered": 8
+    },
+    {
+      "id": "P19",
+      "title": "GraphQL admin audit composes orders and payments",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "a3c601ef-18a9-4211-b3b2-7f1afe1d30bb",
+      "durationMs": 20,
+      "redeemed": 2
+    },
+    {
+      "id": "P20",
+      "title": "Logout persists session revocation",
+      "result": "PASSED",
+      "httpStatus": 401,
+      "correlationId": "45f5d6f3-e56f-4021-b390-055ee1d41ca9",
+      "durationMs": 12
+    },
+    {
+      "id": "P21",
+      "title": "Refresh token rotation and replay rejection",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "10e6c45a-6dff-42dc-ac0d-dd453a5ec851",
+      "durationMs": 25,
+      "replayStatus": 401
+    }
+  ]
+}

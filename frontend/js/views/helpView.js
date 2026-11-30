@@ -6,7 +6,7 @@ export function renderHelpView(root) {
   const cards = [
     [
       '1. Turnos y Ventanas Horarias (24/7)',
-      'Turno 1 (08:00-16:00): Desayuno (08:00-12:00) y Almuerzo (11:30-16:00). Turno 2 (16:00-24:00): Once (16:00-20:00) y Cena 1 (20:00-24:00). Turno 3 (00:00-08:00): Cena 2 (00:00-04:00) y Desayuno (04:00-08:00).'
+      'Turno 1 (08:00-16:00): Desayuno (08:00-10:00) y Almuerzo (11:30-14:30). Turno 2 (16:00-24:00): Once (18:00-20:00) y Cena 1 (20:00-22:00). Turno 3 (00:00-08:00): Cena 2 (00:00-02:00) y Desayuno (04:00-08:00). Las tarjetas del Tótem muestran la ventana vigente de cada servicio.'
     ],
     [
       '2. Regla Anti-Duplicados y Multi-Vale',
@@ -18,7 +18,7 @@ export function renderHelpView(root) {
     ],
     [
       '4. Operacion Multi-Sucursal en Linea',
-      'Todos los vales emitidos en Casa Central o Sucursal Norte se validan en tiempo real contra el API Gateway y PostgreSQL, asegurando consistencia cuando un trabajador opera temporalmente en otra imprenta.'
+      'Todos los vales emitidos en Casa Central o Sucursal Norte se validan en tiempo real contra el API Gateway y Oracle, asegurando consistencia cuando un trabajador opera temporalmente en otra imprenta.'
     ]
   ];
 

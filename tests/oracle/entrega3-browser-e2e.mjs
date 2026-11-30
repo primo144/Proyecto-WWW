@@ -8,17 +8,18 @@ import { chromium } from 'playwright-core';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const codeCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-const trackedSourceChanges = execFileSync('git', ['status', '--porcelain'], { cwd: root, encoding: 'utf8' })
-  .split(/\r?\n/).filter(Boolean).filter((line) => !line.slice(3).startsWith('docs/evidencias/entrega-3/'));
-const sourceWorktreeClean = trackedSourceChanges.length === 0;
+const sourceWorktreeChanges = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: root, encoding: 'utf8' })
+  .split(/\r?\n/).filter(Boolean).filter((line) => !line.slice(3).startsWith('docs/evidencias/'));
+const sourceWorktreeClean = sourceWorktreeChanges.length === 0;
+const sourceChangedFiles = sourceWorktreeChanges.map((line) => line.slice(3));
 const gitBranch = execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim();
 const gateway = process.env.GATEWAY_URL || 'http://localhost:8080';
 const frontend = process.env.FRONTEND_URL || 'http://localhost:3000';
 const runId = process.env.RUN_ID || `RUN_BROWSER_${Date.now()}`;
 const outDir = path.join(root, 'docs', 'evidencias', 'entrega-3', runId);
 const password = process.env.TEST_USER_PASSWORD || 'Libros2026!';
-const issueViewport = runId === 'RUN15' ? { width: 375, height: 812 } : { width: 1440, height: 900 };
-const cashierViewport = runId === 'RUN15' ? { width: 1440, height: 900 } : { width: 375, height: 812 };
+const issueViewport = runId === 'RUN17' ? { width: 375, height: 812 } : { width: 1440, height: 900 };
+const cashierViewport = runId === 'RUN17' ? { width: 1440, height: 900 } : { width: 375, height: 812 };
 const viewports = [
   { width: 375, height: 812 },
   { width: 768, height: 1024 },
@@ -29,10 +30,12 @@ const viewports = [
 function browserExecutable() {
   const paths = [
     process.env.BROWSER_EXECUTABLE_PATH,
+    chromium.executablePath(),
     process.env.PROGRAMFILES && path.join(process.env.PROGRAMFILES, 'Google', 'Chrome', 'Application', 'chrome.exe'),
     process.env['PROGRAMFILES(X86)'] && path.join(process.env['PROGRAMFILES(X86)'], 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
     process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
-    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe')
+    process.env.LOCALAPPDATA && path.join(process.env.LOCALAPPDATA, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+    '/usr/bin/chromium', '/usr/bin/chromium-browser', '/usr/bin/google-chrome'
   ].filter(Boolean);
   return paths.find((candidate) => existsSync(candidate));
 }
@@ -186,6 +189,9 @@ async function main() {
     const printControlHidden = await page.locator('.voucher-receipt .no-print').evaluate((node) => getComputedStyle(node).display === 'none');
     await page.emulateMedia({ media: 'screen' });
     assert.equal(printControlHidden, true, 'thermal print stylesheet hides screen-only actions');
+    await page.reload({ waitUntil: 'domcontentloaded' });
+    await page.getByRole('heading', { name: /Totem de Emision e Impresion/ }).waitFor();
+    await page.locator('#totem-content').getByText(voucherNumber, { exact: false }).first().waitFor();
     await waitForToasts(page);
     await page.screenshot({ path: path.join(outDir, `totem-issued-${issueViewport.width}x${issueViewport.height}.png`), fullPage: true });
     addObservation(results, 'CA05/P05', 'Employee issues, prints and reloads persisted CENA1 vale', {
@@ -193,6 +199,7 @@ async function main() {
       apiState: persisted.data.voucher.estado,
       printActionInvoked: true,
       printStylesVerified: true,
+      reloadedSummaryShowsVoucher: true,
       issueDurationMs,
       correlationIds: [health.correlationId, voucherByNumber.correlationId, persisted.correlationId]
     });
@@ -344,6 +351,7 @@ async function main() {
       gitBranch,
       codeCommit,
       sourceWorktreeClean,
+      sourceChangedFiles,
       browser: path.basename(executablePath),
       browserVersion: browser.version(),
       platform: 'Windows headless browser with emulated viewports (not physical devices)',
@@ -362,6 +370,7 @@ async function main() {
       gitBranch,
       codeCommit,
       sourceWorktreeClean,
+      sourceChangedFiles,
       result: 'FAILED',
       passed: results.filter((item) => item.result === 'PASSED').length,
       failed: 1,

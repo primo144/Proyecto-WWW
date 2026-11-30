@@ -73,6 +73,21 @@ try {
   assert.equal((await employeeResponse).status(), 201, 'employee and auth account should be created through the frontend');
   await page.getByRole('row', { name: new RegExp(employeeCode) }).waitFor();
   await page.screenshot({ path: path.join(evidenceDir, 'ui-admin-funcionarios.png'), fullPage: true });
+
+  await page.getByRole('button', { name: 'Cerrar Sesion' }).click();
+  await page.locator('#login-code').fill(employeeCode);
+  await page.locator('#login-password').fill('UiTest2026!');
+  const employeeSummaryPromise = page.waitForResponse((response) =>
+    response.url().endsWith('/api/v1/graphql') && response.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Iniciar Sesion' }).click();
+  await page.getByRole('heading', { name: /Totem de Emision e Impresion/ }).waitFor();
+  const employeeSummaryResponse = await employeeSummaryPromise;
+  assert.equal(employeeSummaryResponse.status(), 200, 'new employee session should load its GraphQL totem summary');
+  const employeeSummaryPayload = await employeeSummaryResponse.json();
+  assert.equal(employeeSummaryPayload.data.miResumenComensal.funcionario.codigoFuncionario, employeeCode);
+  assert.deepEqual(employeeSummaryPayload.data.miResumenComensal.partialErrors, []);
+  await page.getByText(new RegExp(employeeCode)).first().waitFor();
+
   assert.deepEqual(browserErrors, []);
 
   const report = {
@@ -83,7 +98,8 @@ try {
     result: 'PASSED',
     checks: [
       { flow: 'Admin crea producto desde SPA', status: 201, productCode, screenshot: 'ui-admin-productos.png' },
-      { flow: 'Admin registra funcionario y credenciales desde SPA', status: 201, employeeCode, screenshot: 'ui-admin-funcionarios.png' }
+      { flow: 'Admin registra funcionario y credenciales desde SPA', status: 201, employeeCode, screenshot: 'ui-admin-funcionarios.png' },
+      { flow: 'Funcionario nuevo inicia sesión y su ficha enlazada carga en Tótem', status: employeeSummaryResponse.status(), employeeCode }
     ],
     browserErrors
   };

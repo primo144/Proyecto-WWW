@@ -36,7 +36,8 @@ foreach ($mapping in $connectionMappings) {
   }
 }
 
-$timeZone = [TimeZoneInfo]::FindSystemTimeZoneById('Pacific SA Standard Time')
+$timeZoneId = if ($env:OS -eq 'Windows_NT') { 'Pacific SA Standard Time' } else { 'America/Santiago' }
+$timeZone = [TimeZoneInfo]::FindSystemTimeZoneById($timeZoneId)
 $localToday = [TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow, $timeZone).DateTime.Date
 $localTestTime = [DateTime]::SpecifyKind($localToday.AddHours(21), [DateTimeKind]::Unspecified)
 $offset = $timeZone.GetUtcOffset($localTestTime)
@@ -48,17 +49,23 @@ try {
 
   $env:DOTNET_ENVIRONMENT = 'Testing'
   $env:APP_TEST_NOW_SANTIAGO = $testClock
-  docker compose up --build -d --no-deps orders-service graphql-gateway
-  if (-not $?) { throw 'No se pudieron iniciar orders-service y GraphQL con el reloj de prueba controlado.' }
+  docker compose up --build -d --no-deps gateway orders-service graphql-gateway
+  if (-not $?) { throw 'No se pudieron iniciar Gateway, Orders y GraphQL con el reloj de prueba controlado.' }
 
   npm run test:oracle
   if (-not $?) { throw 'Fallaron las pruebas de integración de Entrega 2.' }
 
   npm run test:oracle:ui
   if (-not $?) { throw 'Fallaron las pruebas de administración desde el navegador.' }
+
+  npm run test:oracle:ui:flows
+  if (-not $?) { throw 'Fallaron los recorridos de tótem y caja desde el navegador.' }
+
+  npm run test:oracle:load
+  if (-not $?) { throw 'Falló la caracterización de carga de Entrega 2.' }
 }
 finally {
   Remove-Item Env:DOTNET_ENVIRONMENT -ErrorAction SilentlyContinue
   Remove-Item Env:APP_TEST_NOW_SANTIAGO -ErrorAction SilentlyContinue
-  docker compose up -d --no-deps orders-service graphql-gateway
+  docker compose up -d --no-deps gateway orders-service graphql-gateway
 }

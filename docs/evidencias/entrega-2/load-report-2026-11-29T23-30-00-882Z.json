@@ -1,0 +1,93 @@
+{
+  "generatedAt": "2026-11-29T23:36:01.634Z",
+  "gateway": "http://localhost:8080",
+  "workloadBasis": "Supuesto de laboratorio derivado de una proyección del caso de 2.000 vales/día; concurrencia y think time son perfiles sintéticos, no mediciones de usuarios reales.",
+  "scenarios": [
+    {
+      "name": "proyección sostenida",
+      "users": 10,
+      "durationMs": 300451,
+      "thinkTimeMs": 5000,
+      "requests": 600,
+      "requestsPerSecond": 2,
+      "latencyMs": {
+        "p50": 23,
+        "p95": 36,
+        "p99": 47,
+        "max": 88
+      },
+      "httpStatusCounts": {
+        "200": 600
+      },
+      "failedRequests": 0,
+      "requestErrors": []
+    },
+    {
+      "name": "ráfaga",
+      "users": 25,
+      "durationMs": 60177,
+      "thinkTimeMs": 3000,
+      "requests": 500,
+      "requestsPerSecond": 8.31,
+      "latencyMs": {
+        "p50": 23,
+        "p95": 51,
+        "p99": 86,
+        "max": 95
+      },
+      "httpStatusCounts": {
+        "200": 500
+      },
+      "failedRequests": 0,
+      "requestErrors": []
+    }
+  ],
+  "dockerResources": {
+    "entrega-3-auth-service-1": {
+      "samples": 30,
+      "maxCpuPercent": 7.22,
+      "maxMemoryMiB": 93.77
+    },
+    "entrega-3-clients-service-1": {
+      "samples": 30,
+      "maxCpuPercent": 6.37,
+      "maxMemoryMiB": 124.6
+    },
+    "entrega-3-frontend-1": {
+      "samples": 30,
+      "maxCpuPercent": 2.63,
+      "maxMemoryMiB": 10.39
+    },
+    "entrega-3-gateway-1": {
+      "samples": 30,
+      "maxCpuPercent": 3.1,
+      "maxMemoryMiB": 54.46
+    },
+    "entrega-3-graphql-gateway-1": {
+      "samples": 30,
+      "maxCpuPercent": 27.67,
+      "maxMemoryMiB": 90.3
+    },
+    "entrega-3-inventory-service-1": {
+      "samples": 30,
+      "maxCpuPercent": 6.04,
+      "maxMemoryMiB": 140.7
+    },
+    "entrega-3-oracle-1": {
+      "samples": 30,
+      "maxCpuPercent": 11.74,
+      "maxMemoryMiB": 2415.616
+    },
+    "entrega-3-orders-service-1": {
+      "samples": 30,
+      "maxCpuPercent": 5.44,
+      "maxMemoryMiB": 100.9
+    },
+    "entrega-3-payments-service-1": {
+      "samples": 30,
+      "maxCpuPercent": 3.46,
+      "maxMemoryMiB": 86.71
+    }
+  },
+  "resourceSamplingError": null
+}

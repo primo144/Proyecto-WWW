@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-11-28T03:05:11.481Z",
+  "generatedAt": "2026-11-30T00:18:41.169Z",
   "browser": "chrome.exe",
   "browserVersion": "158.0.8127.37",
   "viewport": "1440x900 (emulated, headless)",
@@ -8,14 +8,19 @@
     {
       "flow": "Admin crea producto desde SPA",
       "status": 201,
-      "productCode": "UI_MWZTUVK0",
+      "productCode": "UI_MX2ISG5V",
       "screenshot": "ui-admin-productos.png"
     },
     {
       "flow": "Admin registra funcionario y credenciales desde SPA",
       "status": 201,
-      "employeeCode": "UI35111172",
+      "employeeCode": "UI97920628",
       "screenshot": "ui-admin-funcionarios.png"
+    },
+    {
+      "flow": "Funcionario nuevo inicia sesión y su ficha enlazada carga en Tótem",
+      "status": 200,
+      "employeeCode": "UI97920628"
     }
   ],
   "browserErrors": []

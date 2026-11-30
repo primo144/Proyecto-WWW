@@ -88,7 +88,7 @@ public static class ClientsModule
             }, ct);
             try
             {
-                await internalHttp.PostAsync<AuthUserResponse>("AUTH", "/auth/users", new CreateAuthUserRequest(body.CodigoFuncionario.ToUpperInvariant(), body.Password!, body.Role), actor, InternalSecurity.CorrelationId(context), ct);
+                await internalHttp.PostAsync<AuthUserResponse>("AUTH", "/internal/users", new CreateLinkedAuthUserRequest(id, body.CodigoFuncionario.ToUpperInvariant(), body.Password!, body.Role), actor, InternalSecurity.CorrelationId(context), ct);
             }
             catch
             {

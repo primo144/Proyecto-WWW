@@ -87,13 +87,16 @@ public static class GatewayModule
         if (!Methods.Contains(method, StringComparer.Ordinal)) return null;
         if (path is "/api/v1/auth/login" or "/api/v1/auth/refresh")
             return new("auth", path.Replace("/api/v1/auth", "/auth", StringComparison.Ordinal), true);
-        if (path.StartsWith("/api/v1/auth/", StringComparison.Ordinal))
+        if (path == "/api/v1/auth/logout")
             return new("auth", path.Replace("/api/v1/auth", "/auth", StringComparison.Ordinal), false);
         if (path == "/api/v1/public/products") return new("inventory", "/public/products", true);
         if (path == "/api/v1/public/branches") return new("clients", "/public/branches", true);
         if (path.StartsWith("/api/v1/clients/", StringComparison.Ordinal)) return new("clients", path["/api/v1/clients".Length..], false);
         if (path.StartsWith("/api/v1/inventory/", StringComparison.Ordinal)) return new("inventory", path["/api/v1/inventory".Length..], false);
         if (path.StartsWith("/api/v1/orders/", StringComparison.Ordinal)) return new("orders", path["/api/v1/orders".Length..], false);
+        // Settlement is an Orders -> Payments service call. Publishing it through the generic
+        // payments prefix would let a browser submit arbitrary caller/amount fields directly.
+        if (path == "/api/v1/payments/transactions/settle") return null;
         if (path.StartsWith("/api/v1/payments/", StringComparison.Ordinal)) return new("payments", path["/api/v1/payments".Length..], false);
         if (path == "/api/v1/graphql") return new("graphql", "/graphql", false);
         return null;

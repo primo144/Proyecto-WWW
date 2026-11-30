@@ -1,0 +1,109 @@
+{
+  "runId": "RUN_UNIT2_2026-11-29T23-44-46-834Z",
+  "generatedAt": "2026-11-29T23:44:47.079Z",
+  "gateway": "http://localhost:8080",
+  "environment": "Testing",
+  "clockOverride": "2026-11-29T21:00:00-03:00",
+  "passed": 11,
+  "failed": 1,
+  "items": [
+    {
+      "id": "P00",
+      "title": "Gateway health",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "787aa104-39a8-4a49-99bc-8919dc4a8151",
+      "durationMs": 50,
+      "service": "api-gateway"
+    },
+    {
+      "id": "P01",
+      "title": "Anonymous catalog query backed by Oracle",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "1af926b2-837b-42b6-8738-65f5f9eb3090",
+      "durationMs": 9,
+      "rows": 5
+    },
+    {
+      "id": "P02",
+      "title": "Anonymous access is rejected",
+      "result": "PASSED",
+      "httpStatus": 401,
+      "correlationId": "ab7b7377-6bcf-461d-98b9-e2932474eead",
+      "durationMs": 10
+    },
+    {
+      "id": "P22",
+      "title": "Anonymous voucher issuance is denied before business processing",
+      "result": "PASSED",
+      "httpStatus": 401,
+      "correlationId": "4968103e-b205-43e2-9cc5-8c4e71d9c55e",
+      "durationMs": 16
+    },
+    {
+      "id": "P26",
+      "title": "GraphQL aggregation requires a verified session",
+      "result": "PASSED",
+      "httpStatus": 401,
+      "correlationId": "7c76f73f-ad0a-4f98-a390-2ce7562273b0",
+      "durationMs": 15
+    },
+    {
+      "id": "P03",
+      "title": "PBKDF2 login and persistent session",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "fce0950d-5dcc-4e94-9cd7-8a7dd74bad23",
+      "durationMs": 52,
+      "account": "EMP001",
+      "role": "FUNCIONARIO"
+    },
+    {
+      "id": "P04",
+      "title": "Authorized employee reads own profile",
+      "result": "PASSED",
+      "httpStatus": 200,
+      "correlationId": "c08f203f-f65a-45ef-95cd-025816b57954",
+      "durationMs": 14
+    },
+    {
+      "id": "P05",
+      "title": "Cross-employee IDOR is rejected",
+      "result": "PASSED",
+      "httpStatus": 403,
+      "correlationId": "010334a7-f544-4c37-8c3b-e95cc7d39c88",
+      "durationMs": 5
+    },
+    {
+      "id": "P06",
+      "title": "Non-admin audit access is rejected",
+      "result": "PASSED",
+      "httpStatus": 403,
+      "correlationId": "0ab72a11-cbfb-4e00-8477-d4470679c15e",
+      "durationMs": 15
+    },
+    {
+      "id": "P23",
+      "title": "Spoofed role and user headers cannot elevate a verified employee",
+      "result": "PASSED",
+      "httpStatus": 403,
+      "correlationId": "7762f258-2698-468c-84c0-1bfa27d32c78",
+      "durationMs": 5
+    },
+    {
+      "id": "P24",
+      "title": "Internal auth endpoints are absent from the public gateway allowlist",
+      "result": "PASSED",
+      "httpStatus": 404,
+      "correlationId": "ccf32aef-e735-45b9-a658-ad59c903bc0f",
+      "durationMs": 17
+    },
+    {
+      "id": "P12",
+      "title": "Oracle integration smoke run",
+      "result": "FAILED",
+      "message": "direct payment settlement is private to orders service: expected HTTP 404, observed 403: {\"error\":{\"code\":\"FORBIDDEN\",\"message\":\"El rol no puede realizar esta operación.\",\"correlationId\":\"50485118-39c5-48eb-84bc-cb1ca475bee0\"}}\n\n403 !== 404\n"
+    }
+  ]
+}

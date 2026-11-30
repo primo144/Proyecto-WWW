@@ -5,7 +5,7 @@
 **Stack que exige el caso:** ambiente web, Oracle y lenguaje orientado a objetos.
 **Stack activo:** .NET 10/C#, ASP.NET Core, Oracle Database Free 23.26.4, Hot Chocolate GraphQL, Docker Compose.
 
-Este informe describe los artefactos ejecutables de `Entrega-2`. Los resultados de ejecución se encuentran en [`evidencias/entrega-2/`](evidencias/entrega-2/). `main` y `Entrega-1` conservan su historial Node/PostgreSQL previo; no se utiliza como el backend activo de esta entrega.
+Este informe describe los artefactos ejecutables del backend Oracle/.NET heredado por `Entrega-3`. La matriz detallada de permisos, contratos, clasificación de datos, UML del Gateway, supuestos y carga está en [`ENTREGA_2_TRAZABILIDAD.md`](ENTREGA_2_TRAZABILIDAD.md). La ejecución acumulativa y sus evidencias se encuentran en [`evidencias/entrega-2/`](evidencias/entrega-2/). `main` y `Entrega-1` conservan su historial Node/PostgreSQL previo; no se utiliza como backend activo.
 
 ## Módulo 1 — Servicios derivados de pantallas y contratos
 
@@ -57,7 +57,7 @@ La restricción única de `REDEMPTIONS.VOUCHER_ID` evita canjes dobles; `VOUCHER
 | Sistema | Autoridad / datos | Dependencias principales |
 | --- | --- | --- |
 | `auth-service` | `AUTH_SVC`: cuenta, hash de contraseña, sesión, refresh hash y revocación | Oracle; emite y verifica JWT |
-| `clients-service` | `CLIENTS_SVC`: funcionarios, perfil, sucursal, casinos y turno mensual | Oracle; vincula una cuenta de auth al crear funcionario |
+| `clients-service` | `CLIENTS_SVC`: funcionarios, perfil, sucursal, casinos y turno mensual | Oracle; asigna el ID de funcionario que Auth reutiliza para la cuenta ligada |
 | `inventory-service` | `INVENTORY_SVC`: servicios, ventanas, tarifas y productos/precios oficiales | Oracle; respuesta de cotización para `orders` |
 | `orders-service` | `ORDERS_SVC`: emisión, impresión, anulación y ciclo del vale; ítems del canje | Oracle, `clients`, `inventory`, `payments` |
 | `payments-service` | `PAYMENTS_SVC`: transacciones idempotentes, rendiciones y avisos | Oracle; SP usa privilegios `SELECT` explícitos a clientes/vales; adaptador de correo sandbox o API HTTP |
@@ -137,7 +137,7 @@ El gateway GraphQL privado limita anidamiento a profundidad 4, alias a 40 y comp
 
 ## Módulo 9 — ADR aplicabilidad de analítica y gRPC
 
-**ADR-001 (vigente): sin servicio de big data separado ni gRPC.** Caso 18 proyecta del orden de 2.000 vales al día tras duplicar la dotación; las operaciones son CRUD/transacciones discretas, no un flujo de telemetría o streaming. Oracle indexado y el procedimiento PL/SQL semanal son suficientes en este laboratorio. GraphQL integra HTTP REST privado. La suite de Unidad 2 valida el flujo/RF2 de forma funcional, pero la medición de una muestra no equivale a una prueba de carga ni acredita p95 productivo.
+**ADR-001 (vigente): sin servicio de big data separado ni gRPC.** Caso 18 proyecta del orden de 2.000 vales al día tras duplicar la dotación; las operaciones son CRUD/transacciones discretas, no un flujo de telemetría o streaming. Oracle indexado y el procedimiento PL/SQL semanal son suficientes para el laboratorio. GraphQL integra HTTP REST privado. Se ejecuta carga sintética con 10 usuarios por 5 minutos y 25 por 1 minuto; p95/RPS/CPU/memoria se documentan en el anexo. Esta muestra caracteriza el stack local, no usuarios reales ni capacidad p95 de producción.
 
 Si la carga, el volumen de informes, el streaming o la telemetría cambian, el ADR debe reevaluarse con mediciones antes de introducir gRPC/analítica.
 
@@ -145,11 +145,11 @@ Si la carga, el volumen de informes, el streaming o la telemetría cambian, el A
 
 La guía para los usuarios finales se entrega en [`MANUAL_USUARIO.md`](MANUAL_USUARIO.md). La solución compila con `dotnet build backend/LibrosBackend.slnx --no-restore`; `docker compose config --quiet` valida la orquestación. La prueba reproducible está en `tests/oracle/entrega2-smoke.mjs` y se ejecuta con `tests/oracle/run-entrega2-tests.ps1` tras restablecer Oracle. Cubre consultas anónimas, login, sesiones/revocación, roles, IDOR, GraphQL, límites, creación de perfiles/funcionarios/productos/servicios, turnos, emisión normal, duplicado, canje y cálculo de pago en el servidor, avisos PL/SQL sandbox, auditoría y agregación.
 
-La corrida estable de `summary.json` con `passed=22, failed=0` está en [`evidencias/entrega-2/RUN_UNIT2_2026-11-28T03-05-06-867Z/`](evidencias/entrega-2/RUN_UNIT2_2026-11-28T03-05-06-867Z/summary.json). La vista de administración real también se recorrió desde navegador headless: creó producto y funcionario (incluyendo cuenta Auth) desde la SPA, con capturas en `evidencias/entrega-2/ui-admin-*.png` y reporte [`ui-admin-report.json`](evidencias/entrega-2/ui-admin-report.json). Estas son ejecuciones locales/emuladas con Oracle y datos ficticios; **no** prueban hardware real, SMTP entregable, WAN, cloud, biometría ni concurrencia de producción. La validación de flujos completos del tótem y caja desde navegador, escenarios de recuperación/regresión y las conclusiones por requisito se completan como parte de la Entrega 3.
+La corrida acumulativa de API [`RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json`](evidencias/entrega-2/RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json) registra `32 passed, 0 failed`, incluyendo vínculo de identidad empleado/Auth, acceso de la ficha creada, desayuno del turno 3 y saldo a favor persistido. [`ui-admin-report.json`](evidencias/entrega-2/ui-admin-report.json) prueba el alta de producto/funcionario y el inicio de sesión del funcionario recién creado; [`ui-workflows-report.json`](evidencias/entrega-2/ui-workflows-report.json) prueba impresión de vale, canje con diferencia y canje con saldo a favor desde la SPA. El perfil de carga [`load-report-2026-11-30T00-18-48-347Z.json`](evidencias/entrega-2/load-report-2026-11-30T00-18-48-347Z.json) registró p95 82 ms (10 workers) y 45 ms (25 workers), CPU/memoria y cero fallos. Son ejecuciones locales/emuladas con Oracle y datos ficticios; **no** prueban hardware real, SMTP externo, WAN, cloud, biometría ni concurrencia de producción. La integración completa y recuperación de Payments se valida aparte en los runs de Unidad 3.
 
 ### Limitaciones vigentes declaradas
 
 1. Correo: `sandbox` valida procedimiento, persistencia y contrato. El adaptador `EMAIL_PROVIDER_MODE=http` permite API externa, pero interoperabilidad exige URL/clave sandbox/productiva del proveedor.
-2. Las métricas `elapsedMs` reflejan la operación de emisión en la corrida; falta caracterización de throughput/p95/cpu/memoria a una carga definida.
+2. La caracterización de carga usa perfiles sintéticos fijos; sus resultados dependen del runner y Oracle Free local, y no constituyen capacidad comprometida para producción.
 3. No se implementa autenticación biométrica/tarjetas; el Caso 18 la deja para una etapa futura.
 4. El proceso de servicios comparte una imagen/ensamblado .NET por `SERVICE_KIND`; límites de contenedor, Oracle users, red y contratos sí están separados.

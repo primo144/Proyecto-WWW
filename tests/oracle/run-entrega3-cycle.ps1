@@ -39,14 +39,15 @@ foreach ($mapping in $connectionMappings) {
   }
 }
 
-$timeZone = [TimeZoneInfo]::FindSystemTimeZoneById('Pacific SA Standard Time')
+$timeZoneId = if ($env:OS -eq 'Windows_NT') { 'Pacific SA Standard Time' } else { 'America/Santiago' }
+$timeZone = [TimeZoneInfo]::FindSystemTimeZoneById($timeZoneId)
 $localToday = [TimeZoneInfo]::ConvertTime([DateTimeOffset]::UtcNow, $timeZone).DateTime.Date
 $localTestTime = [DateTime]::SpecifyKind($localToday.AddHours(21), [DateTimeKind]::Unspecified)
 $offset = $timeZone.GetUtcOffset($localTestTime)
 $testClock = [DateTimeOffset]::new($localTestTime, $offset).ToString("yyyy-MM-dd'T'HH:mm:sszzz")
 
 try {
-  foreach ($run in @('RUN15', 'RUN16')) {
+  foreach ($run in @('RUN17', 'RUN18')) {
     Write-Host "[Entrega 3] Restoring Oracle before $run"
     docker compose --profile tools run --build --rm db-reset
     if (-not $?) { throw "Oracle reset failed before $run." }

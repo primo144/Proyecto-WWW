@@ -3,6 +3,7 @@
 Rama acumulativa: conserva la Entrega 1 (prototipo responsivo, equivalente local a Figma, API simulada y evidencias) e integra los flujos del Caso 18 con un backend en **ASP.NET Core 10** y **Oracle Database Free**. El Compose predeterminado inicia esta arquitectura .NET/Oracle.
 
 - [Informe de arquitectura — Unidad 2](docs/INFORME_UNIDAD_2_BACKEND.md)
+- [Matriz de contratos, permisos y datos — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Informe de integración y validación — Unidad 3](docs/INFORME_UNIDAD_3_VALIDACION.md)
 - [Matriz de trazabilidad Unidad 3](docs/TRAZABILIDAD_UNIDAD_3.csv)
@@ -88,6 +89,8 @@ La validación acumulativa desde la SPA y dos ejecuciones independientes se real
 ```
 
 El runbook restablece Oracle antes de cada ejecución, emite y canjea desde el navegador, comprueba cuatro viewports, frena y recupera `payments-service` para probar el error/reintento y archiva las evidencias en `docs/evidencias/entrega-3/`. Cada ciclo parte del stack Docker Compose activo y al terminar devuelve Orders/GraphQL a modo normal.
+
+Al enviar cambios a `Entrega-3`, el workflow [`CI`](.github/workflows/ci.yml) valida prototipo, build .NET, puertos privados, Oracle/API, UI, carga y dos ciclos de navegador. Los artefactos de Actions se conservan 30 días.
 
 ## Entrega 1 conservada
 

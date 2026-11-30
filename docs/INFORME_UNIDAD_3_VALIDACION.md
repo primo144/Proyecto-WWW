@@ -1,7 +1,8 @@
 # Informe de integración frontend–backend y validación · Unidad 3
 
 **Caso:** Caso 18, emisión y control de vales de alimentación (Libros Impresos S.A.).
-**Secuencia de versiones:** línea base `6f640fb` → Entrega 1 `73b638d` → Entrega 2 `1bc3226` + correcciones `0a1ce4b`/`1485899` → Entrega 3 en esta rama.
+**Secuencia de versiones:** línea base `6f640fb` → Entrega 1 `73b638d` y CI → Entrega 2 `1bc3226`/`0a1ce4b`/`1485899`/`827d7b2`, CI y trazabilidad → Entrega 3, cuyo commit probado se registra en los summaries RUN17/RUN18.
+**Procedencia de RUN17/RUN18:** cada summary incluye el SHA probado, `sourceWorktreeClean` y la lista de archivos fuente no evidenciales que estaban modificados al iniciar. Para una conclusión de revisión publicable, comprobar que el valor es `true`.
 **Producto validado:** SPA real servida por Nginx + gateway ASP.NET Core + auth, clients, inventory, orders, payments, GraphQL y Oracle Free.
 **Límite central:** las pruebas usan cuentas y datos sintéticos, Docker Desktop local, correo sandbox y viewports emulados.
 
@@ -47,9 +48,9 @@ El stack se puede restablecer desde `docker compose --profile tools run --build 
 
 ## Etapa 2 — Criterios de aceptación y protocolo
 
-Los resultados esperados se fijaron antes de la ejecución final. La suite Oracle complementaria en `Entrega-2` cubre contratos, PL/SQL y otras operaciones REST; el browser runner de esta rama cubre los recorridos desde la SPA.
+Los resultados esperados se fijaron antes de la ejecución final. La suite Oracle complementaria en `Entrega-2` cubre contratos, PL/SQL y otras operaciones REST; el browser runner de esta rama cubre los recorridos desde la SPA. La ejecución consolidada de Entrega 2 registra 32/32 pruebas API aprobadas y prueba alta Auth/Clients, desayuno de turno 3 y saldo a favor; su caracterización de carga separada registra percentiles numéricos.
 
-| Criterio | Resultado observable | Prueba en RUN15/RUN16 |
+| Criterio | Resultado observable | Prueba en RUN17/RUN18 |
 | --- | --- | --- |
 | CA01 identidad y límite público | `/health` responde; pedido anónimo recibe 401 | P01 |
 | CA02 multi-vale/multi-sede | `SEC001` crea dos folios para beneficiarios distintos en CENTRAL/NORTE; repetición idempotente del mismo beneficiario recibe 409 | P02 |
@@ -70,9 +71,10 @@ El print smoke intercepta `window.print()` y verifica que CSS `@media print` ocu
 
 | Incidencia | Hallazgo y efecto | Cambio | Revalidación |
 | --- | --- | --- | --- |
-| INC-01 (`RUN01`) | Tótem recibía GraphQL HTTP 400 por falta del campo `canjeadoEn` que solicitaba la SPA. | DTO Oracle/REST/GraphQL de vale incluye `canjeadoEn`; el contrato quedó probado en el smoke API de Entrega 2. | Corridas browser RUN15/RUN16 muestran resumen GraphQL y vales recientes desde la SPA. La evidencia pre-fix se conserva en `RUN01/`. |
-| INC-02 (`RUN02`) | El panel de error por fallo de Payments estaba presente, pero el test buscaba un rol ARIA `alert` que el helper UI no declara. | El browser runner observa el nodo `.state-error`; no se suprimió el mensaje ni se cambió el criterio funcional. | P07 en RUN15/RUN16 registra `UPSTREAM_UNAVAILABLE` visible. El screenshot pre-fix del selector se conserva en `RUN02/`. |
-| INC-03 (`RUN07`) | El combo de beneficiario seleccionó `SEC001`; la prueba asumía `EMP001` e intentó imprimir como titular distinto. | El runner toma `codigoFuncionario` del vale emitido y comprueba el derecho del beneficiario real. | CA09/P09 en RUN15/RUN16: vale adicional se crea en UI y se imprime por su titular. El screenshot de creación fallida del runner se conserva en `RUN07/`. |
+| INC-01 (`RUN01`) | Tótem recibía GraphQL HTTP 400 por falta del campo `canjeadoEn` que solicitaba la SPA. | DTO Oracle/REST/GraphQL de vale incluye `canjeadoEn`; el contrato quedó probado en el smoke API de Entrega 2. | Corridas browser RUN17/RUN18 muestran resumen GraphQL, vale reciente y persistencia visual tras recargar. La evidencia pre-fix se conserva en `RUN01/`. |
+| INC-02 (`RUN02`) | El panel de error por fallo de Payments estaba presente, pero el test buscaba un rol ARIA `alert` que el helper UI no declara. | El browser runner observa el nodo `.state-error`; no se suprimió el mensaje ni se cambió el criterio funcional. | P07 en RUN17/RUN18 registra `UPSTREAM_UNAVAILABLE` visible. El screenshot pre-fix del selector se conserva en `RUN02/`. |
+| INC-03 (`RUN07`) | El combo de beneficiario seleccionó `SEC001`; la prueba asumía `EMP001` e intentó imprimir como titular distinto. | El runner toma `codigoFuncionario` del vale emitido y comprueba el derecho del beneficiario real. | CA09/P09 en RUN17/RUN18: vale adicional se crea en UI y se imprime por su titular. El screenshot de creación fallida del runner se conserva en `RUN07/`. |
+| INC-04 (`RUN_UNIT2_23-44/23-45`) | P25 observó `403` en vez de `404` al bloquear settlement directo: el contenedor Gateway local precedía a la allowlist actualizada. | El endpoint settlement se excluye de la allowlist; el runbook reconstruye también Gateway antes de la regresión. | La corrida acumulativa RUN_UNIT2 de 32/32 vuelve a comprobar P25=404. Los dos summaries fallidos se conservan en `evidencias/entrega-2/`. |
 
 Los intentos iniciales fallidos pertenecen a versiones de implementación/test diferentes. Se reportan como incidencias cerradas; no se combinan con los indicadores de la versión final. RUN03–RUN12 son corridas exploratorias previas y permanecen como histórico.
 
@@ -86,23 +88,26 @@ Los intentos iniciales fallidos pertenecen a versiones de implementación/test d
 | INT-03 | Emisión `CU7` | La prueba usa la identidad beneficiaria real que responde el servicio | Corregido y verificado |
 | INT-04 | `orders` → `payments` | HttpClient clasifica timeout como 504 y servicio sin conexión como 503 controlado; no actualiza el vale si la liquidación no se confirma | Verificado en P07/P08 |
 | INT-05 | Refresh de sesión | La SPA guarda el refresh token rotado en `sessionStorage` | Verificado en test Oracle de Entrega 2 |
+| INT-06 | Alta Clients → Auth | Auth reutiliza el ID asignado a la ficha por Clients; el API público no permite crear una cuenta Auth sin ficha asociada | P28/P29: login nuevo, ficha propia, GraphQL y emisión; endpoint aislado 404 |
+| INT-07 | Servicio turno 3 | Seed Oracle agrega desayuno de 04:00–08:00 además de CENA2; la ayuda presenta las ventanas efectivas | P31 y smoke de Entrega 1/2 |
+| INT-08 | Persistencia visible del vale | Browser vuelve a cargar la SPA tras emitir; el vale se mantiene en el resumen reciente | CA05/P05 repetido en RUN17/RUN18 |
 
 ## Etapa 4 — Ejecución y evidencias
 
-El runbook realiza `db-reset`, pone Orders y GraphQL en `DOTNET_ENVIRONMENT=Testing` con `APP_TEST_NOW_SANTIAGO=21:00 America/Santiago`, y ejecuta dos resets completos independientes. En RUN15 se emite desde viewport móvil y se canjea en escritorio; en RUN16 se invierten esos viewports. Ambos resúmenes registran branch/commit probado y árbol fuente limpio, marca UTC, versión de Chrome headless, resultados por criterio, folio y correlaciones sanitizadas.
+El runbook realiza `db-reset`, pone Orders y GraphQL en `DOTNET_ENVIRONMENT=Testing` con `APP_TEST_NOW_SANTIAGO=21:00 America/Santiago`, y ejecuta dos resets completos independientes. En RUN17 se emite desde viewport móvil y se canjea en escritorio; en RUN18 se invierten esos viewports. Ambos resúmenes registran branch/commit, estado del árbol fuente, marca UTC, versión de Chrome headless, resultados por criterio, folio y correlaciones sanitizadas.
 
 | Run final | Pruebas browser | Resultado | Evidencia |
 | --- | ---: | --- | --- |
-| RUN15 | 10 | 10 aprobadas, 0 fallidas | [`summary.json`](evidencias/entrega-3/RUN15/summary.json), screenshots asociados |
-| RUN16 | 10 | 10 aprobadas, 0 fallidas | [`summary.json`](evidencias/entrega-3/RUN16/summary.json), screenshots asociados |
+| RUN17 | 10 | 10 aprobadas, 0 fallidas | [`summary.json`](evidencias/entrega-3/RUN17/summary.json), screenshots asociados |
+| RUN18 | 10 | 10 aprobadas, 0 fallidas | [`summary.json`](evidencias/entrega-3/RUN18/summary.json), screenshots asociados |
 
-Ambas corridas registran `gitBranch=Entrega-3`, `codeCommit=12dbceb` y `sourceWorktreeClean=true` en sus summaries.
+Ambas corridas registran `gitBranch=Entrega-3`, SHA y estado del árbol fuente. La evidencia se debe interpretar con esos metadatos: sólo una corrida con árbol limpio atribuye los resultados a un commit sin modificaciones locales.
 
-El paquete lleva [índice y límites de validez](evidencias/entrega-3/README.md) y [matriz CSV](TRAZABILIDAD_UNIDAD_3.csv). Los tokens viven en memoria de la suite; no se serializan. `RUN01`, `RUN02`, `RUN07` registran las iteraciones de depuración y no cuentan dentro de las métricas de RUN15/RUN16. RUN13/RUN14 se conservan como las dos ejecuciones previas de los mismos criterios, antes de incorporar metadatos de procedencia a los summaries.
+El paquete lleva [índice y límites de validez](evidencias/entrega-3/README.md) y [matriz CSV](TRAZABILIDAD_UNIDAD_3.csv). Los tokens viven en memoria de la suite; no se serializan. `RUN01`, `RUN02`, `RUN07` registran iteraciones de depuración y no cuentan dentro de las métricas de RUN17/RUN18. RUN13–RUN16 se conservan como histórico de ejecuciones anteriores.
 
 ## Etapa 5 — Incidencias y regresión
 
-INC-01, INC-02 e INC-03 quedan cerradas con causa identificada y nueva ejecución. P07/P08 son **escenarios de fallo y recuperación**, no defectos adicionales: detenido Payments no recibe liquidación, el usuario ve mensaje y CID; después del `docker compose start payments-service`, repetir la misma operación desde el carrito abierto finaliza una sola vez. Se conserva la pantalla anterior al reintento y el estado Oracle `IMPRESO`.
+INC-01–INC-04 quedan cerradas con causa identificada y nueva ejecución. P07/P08 son **escenarios de fallo y recuperación**, no defectos adicionales: detenido Payments no recibe liquidación, el usuario ve mensaje y CID; después del `docker compose start payments-service`, repetir la misma operación desde el carrito abierto finaliza una sola vez. Se conserva la pantalla anterior al reintento y el estado Oracle `IMPRESO`. INC-04 fue un arranque con Gateway local obsoleto; el runbook reconstruye Gateway antes de las pruebas de integración.
 
 El rechazo de una prueba durante desarrollo no se borra: `RUN01`, `RUN02` y `RUN07` se indexan en el README de evidencias. No representan defectos abiertos de las corridas finales. La solución no se etiqueta como lista para producción.
 
@@ -114,14 +119,14 @@ Indicadores para el alcance de trazabilidad RF01–RF14:
 | --- | --- | ---: | --- |
 | Cobertura del diseño | 14 requisitos con criterio y referencia de prueba / 14 | 100% | Planificación/trazabilidad, no éxito automático |
 | Ejecución del plan browser final | 10 pruebas distintas con resultado / 10 planificadas | 100% | Sin bloqueadas/no ejecutadas dentro del conjunto P01–P10 |
-| Aprobación final observada | 10 pruebas distintas aprobadas / 10 ejecutadas | 100% | RUN15 y RUN16 repiten los 10 criterios (20/20 resultados aprobados) |
+| Aprobación final observada | 10 pruebas distintas aprobadas / 10 ejecutadas | 100% | RUN17 y RUN18 repiten los 10 criterios (20/20 resultados aprobados) |
 | Logro demostrado | 13 requisitos con criterio observable/evidencia suficiente / 14 en alcance | 92,9% | RF14 queda parcialmente demostrado por correo sandbox/API de prueba |
 
 La matriz [`TRAZABILIDAD_UNIDAD_3.csv`](TRAZABILIDAD_UNIDAD_3.csv) vincula RF, flujo, pantalla, rol, sistema, criterio, prueba, ejecución y conclusión. El porcentaje de logro refleja límites del caso; no es probabilidad de éxito en producción.
 
 ### Conclusiones por flujo
 
-- **Totem:** lectura GraphQL real, titular y turno, colación activa, emisión/recibo y comprobación Oracle se realizaron desde UI. La medición observada estuvo entre 200–300 ms en entorno local; dos muestras no acreditan carga de 500–1.000 personas.
+- **Tótem:** lectura GraphQL real, titular y turno, colación activa, emisión/recibo, lectura independiente de Oracle y permanencia visual tras recargar se validan desde UI. La medición aislada E3 no sustituye la carga sintética E2 ni acredita concurrencia real.
 - **Canje:** el cajero verificó vale, añadió dos unidades de producto, vio la diferencia pagada, obtuvo fallo visible cuando Payments se detuvo y pudo reintentar tras recuperarlo. El backend dejó el vale `IMPRESO` hasta que la liquidación `LIQUIDADO` se persistió.
 - **Adicionales:** administración creó el vale en la SPA; lo imprimió el beneficiario según identidad de sesión.
 - **Seguridad y GraphQL:** API anónima/protegida, acceso ajeno, rol, profundidad/alias y propagación de correlación tienen pruebas específicas en la evidencia de Unidad 2/3.
@@ -136,6 +141,8 @@ La matriz [`TRAZABILIDAD_UNIDAD_3.csv`](TRAZABILIDAD_UNIDAD_3.csv) vincula RF, f
 5. `window.print()` se intercepta, no se confirma una hoja térmica impresa.
 6. Email está en sandbox por defecto; rebotes, entregabilidad y proveedor real no se acreditan.
 7. La misma persona/equipo desarrolla y ejecuta pruebas; los resultados sí consultan Oracle/Gateway independientemente, pero no equivalen a auditoría externa.
+8. Los secretos locales se suministran mediante `.env` no versionado y variables Compose; no se desplegó un vault/gestor corporativo con rotación automatizada.
+9. No se realizó estudio con usuarios representativos para medir aprendizaje <4 h ni tasa de errores <1 %; esas metas no se consideran demostradas.
 
 ## Etapa 7 — Defensa y entrega
 
@@ -145,8 +152,10 @@ La matriz [`TRAZABILIDAD_UNIDAD_3.csv`](TRAZABILIDAD_UNIDAD_3.csv) vincula RF, f
 2. Abrir el Tótem en móvil, mostrar resumen GraphQL y emitir CENA1; comprobar el estado almacenado desde otra solicitud.
 3. En Caja agregar productos y detener `payments-service` antes de confirmar; mostrar error/CID, `partialErrors` y estado aún `IMPRESO`.
 4. Iniciar Payments, reintentar la misma canasta y mostrar el único registro `LIQUIDADO` más la auditoría administrativa.
-5. Ejecutar dos vales multi-visitante en distintas sucursales y adicional CU7; explicar la idempotencia y la autorización por titular (el máximo de 10 permitido al perfil no se agotó en esta muestra).
+5. Ejecutar dos vales multi-visitante en distintas sucursales y adicional CU7; explicar la idempotencia y la autorización por titular. Mostrar el desayuno del turno 3, comprobado en el smoke de Entrega 2.
 6. Abrir un resultado y reconstruir RF → CA → P → RUN → evidencia → conclusión. Mostrar un debug fallido conservado y la regresión.
 7. Declarar límites (sandbox, Docker local, viewport emulado, muestra pequeña) y responder por el stack Oracle/.NET requerido.
 
-El README original identifica a Cristóbal Barahona como integrante. Los aportes individuales de la Unidad 3 deben completarse con tareas reales y atribuidas por el equipo; este informe no inventa nombres ni contribuciones.
+El workflow [`.github/workflows/ci.yml`](../.github/workflows/ci.yml) instala las dependencias, compila, comprueba puertos privados y corre prototipo, Oracle/API, UI, carga y ambos ciclos de Unidad 3; publica sus reportes como artifact por 30 días.
+
+El README original identifica a Cristóbal Barahona como integrante. El historial Git atribuye los commits de implementación a Renato-Roggia y los commits base a Cristobal/primo144. El equipo debe confirmar la lista oficial de integrantes y sus aportes reales para la portada/defensa; el autor Git por sí solo no determina la composición del equipo.

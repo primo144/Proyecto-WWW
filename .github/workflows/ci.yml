@@ -1,0 +1,94 @@
+name: Entrega 3 CI
+
+on:
+  push:
+    branches: [Entrega-3]
+  pull_request:
+    branches: [main, Entrega-3]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: entrega-3-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  integration:
+    name: Build, Oracle, UI regression and final browser runs
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      INTERNAL_TOKEN_AUTH: ci-only-auth-token-entrega3-0123456789abcdef
+      INTERNAL_TOKEN_CLIENTS: ci-only-clients-token-entrega3-0123456789abcdef
+      INTERNAL_TOKEN_INVENTORY: ci-only-inventory-token-entrega3-0123456789abcdef
+      INTERNAL_TOKEN_ORDERS: ci-only-orders-token-entrega3-0123456789abcdef
+      INTERNAL_TOKEN_PAYMENTS: ci-only-payments-token-entrega3-0123456789abcdef
+      INTERNAL_TOKEN_GRAPHQL: ci-only-graphql-token-entrega3-0123456789abcdef
+      JWT_SECRET: ci-only-jwt-signing-secret-entrega3-0123456789abcdef
+      WEEKLY_NOTICES_ENABLED: "false"
+      TEST_USER_PASSWORD: Libros2026!
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Node dependencies
+        run: npm ci
+
+      - name: Build .NET solution
+        run: dotnet build backend/LibrosBackend.slnx --configuration Release
+
+      - name: Install Chromium and system dependencies
+        run: npx playwright-core install --with-deps chromium
+
+      - name: Run responsive prototype regression
+        run: npm run test:prototype
+
+      - name: Start Oracle and private service stack
+        run: docker compose up --build -d
+
+      - name: Wait for public gateway
+        run: curl --fail --retry 120 --retry-delay 5 --retry-connrefused --max-time 8 http://localhost:8080/health
+
+      - name: Verify private service ports
+        run: npm run test:oracle:ports
+
+      - name: Run Unidad 2 API, UI and load regression
+        shell: pwsh
+        run: ./tests/oracle/run-entrega2-tests.ps1
+
+      - name: Run two independent Unidad 3 browser cycles
+        shell: pwsh
+        run: ./tests/oracle/run-entrega3-cycle.ps1
+
+      - name: Show service state and logs on failure
+        if: failure()
+        run: |
+          docker compose ps --all
+          docker compose logs --no-color --tail=300
+
+      - name: Upload execution reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: entrega-3-evidence-${{ github.run_id }}
+          path: docs/evidencias/
+          if-no-files-found: warn
+          retention-days: 30
+
+      - name: Stop isolated stack
+        if: always()
+        run: docker compose down --volumes --remove-orphans

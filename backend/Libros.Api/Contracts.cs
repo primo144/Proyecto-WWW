@@ -2,6 +2,7 @@ namespace Libros.Api;
 
 public sealed record UserContext(string UserId, string Code, string Role);
 public sealed record LoginRequest(string CodigoFuncionario, string Password);
+public sealed record CreateLinkedAuthUserRequest(string UserId, string CodigoFuncionario, string Password, string Role);
 public sealed record EmployeeDto(string Id, string CodigoFuncionario, string NombreCompleto, string Role, bool Activo,
     string PerfilCodigo, string PerfilNombre, bool PermiteMultiVale, int MaxValesPorHorario,
     string SucursalBaseCodigo, string SucursalBaseNombre, int? NumeroTurno, string? SucursalAsignadaCodigo,

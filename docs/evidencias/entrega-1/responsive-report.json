@@ -1,24 +1,49 @@
 {
-  "generatedAt": "2026-11-28T01:06:04.746Z",
+  "generatedAt": "2026-11-29T23:28:04.719Z",
   "browser": "chrome.exe",
   "browserVersion": "158.0.8127.37",
   "method": "Automated browser run with emulated viewport sizes; not physical-device testing.",
   "total": 4,
   "passed": 4,
+  "apiChecks": [
+    {
+      "check": "invalid JSON is rejected without terminating server",
+      "status": 400,
+      "result": "PASSED"
+    },
+    {
+      "check": "service for a different shift is rejected",
+      "status": 422,
+      "result": "PASSED"
+    },
+    {
+      "check": "assigned service outside its issue window is rejected",
+      "status": 422,
+      "result": "PASSED"
+    },
+    {
+      "check": "unknown demo identity is rejected in the UI",
+      "viewport": "375x812",
+      "result": "PASSED"
+    }
+  ],
   "results": [
     {
       "viewport": "375x812",
       "employeeCode": "EMP001",
       "result": "PASSED",
       "horizontalOverflow": false,
-      "catalogCards": 3,
+      "catalogCards": 2,
+      "queryDurationMs": 856,
+      "issueDurationMs": 325,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",
         "emisión 201",
         "vale duplicado 409",
         "catálogo vacío",
-        "error 503 y recuperación disponible"
+        "error 503",
+        "recuperación con reintento"
       ],
       "screenshot": "viewport-375x812.png"
     },
@@ -27,11 +52,14 @@
       "employeeCode": "EMP002",
       "result": "PASSED",
       "horizontalOverflow": false,
-      "catalogCards": 3,
+      "catalogCards": 2,
+      "queryDurationMs": 853,
+      "issueDurationMs": 324,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",
-        "emisión 201"
+        "emisión 201",
+        "servicio asignado fuera de ventana deshabilitado"
       ],
       "screenshot": "viewport-768x1024.png"
     },
@@ -40,11 +68,14 @@
       "employeeCode": "EMP003",
       "result": "PASSED",
       "horizontalOverflow": false,
-      "catalogCards": 3,
+      "catalogCards": 2,
+      "queryDurationMs": 871,
+      "issueDurationMs": 331,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",
-        "emisión 201"
+        "emisión 201",
+        "desayuno turno 3 04:00–08:00"
       ],
       "screenshot": "viewport-1024x768.png"
     },
@@ -53,7 +84,9 @@
       "employeeCode": "SEC001",
       "result": "PASSED",
       "horizontalOverflow": false,
-      "catalogCards": 3,
+      "catalogCards": 2,
+      "queryDurationMs": 867,
+      "issueDurationMs": 335,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",
