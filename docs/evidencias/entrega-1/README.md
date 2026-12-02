@@ -1,22 +1,17 @@
-# Evidencias manuales — Entrega 1
+# Evidencias — Entrega 1
 
-Las siguientes dimensiones corresponden a la rúbrica. `npm run test:prototype` ejecuta el flujo usando Chromium/Chrome/Edge headless con emulación de viewport y genera capturas y `responsive-report.json`. La última ejecución pasó en los cuatro tamaños. La emulación no representa pruebas en dispositivos físicos. No guardes tokens, contraseñas reales ni datos personales.
+Al ejecutar `npm run test:prototype`, el script abre Chrome/Edge en modo headless, recorre el flujo del prototipo en los 4 tamaños de pantalla pedidos y guarda las capturas junto con `responsive-report.json`.
 
-| Archivo | Viewport | Comprobaciones | Resultado observado |
+| Archivo | Tamaño | Qué revisa | Resultado |
 | --- | --- | --- | --- |
-| `viewport-375x812.png` | 375 × 812 | Encabezado/controles apilados, sin desplazamiento horizontal, flujo y estados alternos | PASSED · Chromium headless |
-| `viewport-768x1024.png` | 768 × 1024 | Tarjetas en dos columnas, formularios legibles, sin desbordamiento | PASSED · Chromium headless |
-| `viewport-1024x768.png` | 1024 × 768 | Panel en dos regiones, contenido sin recorte, sin desbordamiento | PASSED · Chromium headless |
-| `viewport-1440x900.png` | 1440 × 900 | Panel en dos regiones, comprobante centrado, sin desbordamiento | PASSED · Chromium headless |
+| `viewport-375x812.png` | 375 × 812 (Móvil) | Elementos apilados, sin scroll horizontal, flujo y estados alternos | PASSED |
+| `viewport-768x1024.png` | 768 × 1024 (Tablet) | Tarjetas en 2 columnas y formularios ordenados | PASSED |
+| `viewport-1024x768.png` | 1024 × 768 (Laptop) | Dos columnas principales sin recortes ni desbordes | PASSED |
+| `viewport-1440x900.png` | 1440 × 900 (Escritorio) | Dos regiones principales y comprobante centrado | PASSED |
 
-## Escenarios de servicio
-
-El reporte registra identificación inválida, estado de carga, catálogo por turno, valores por perfil, errores/reintento, elegibilidad temporal y tiempos menores a dos segundos.
-
-- Respuesta normal: consultar, emitir un vale de demostración, recargar y observar que el estado en memoria vive solo durante esa instancia.
-- Catálogo vacío: seleccionar `Catálogo vacío` y consultar el mensaje vacío.
-- Error: seleccionar `Error recuperable`, observar el `503` y activar `Reintentar consulta`.
-- Regla de duplicado: emitir dos veces el mismo servicio para el mismo código y verificar `409 VALE_DUPLICADO`.
-- Reglas de elegibilidad: un servicio de otro turno o asignado pero fuera de su ventana recibe `422`; la tarjeta fuera de ventana deshabilita su botón.
-
-El reporte JSON incluye navegador, versión, fecha UTC, latencias y casos de validación por viewport. No infieras compatibilidad con hardware físico a partir de esta emulación.
+Además de las pantallas, `responsive-report.json` registra las pruebas de la API simulada:
+- Login con código inválido (`401`).
+- Estado de carga, catálogo según turno y precios según perfil.
+- Catálogo vacío y error `503` con botón de reintento.
+- Bloqueo de vale duplicado (`409 VALE_DUPLICADO`) y servicios fuera de turno o de horario (`422`).
+- Tiempos de consulta y emisión menores a 2 segundos.

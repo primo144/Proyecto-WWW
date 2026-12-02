@@ -1,7 +1,9 @@
-# Índice de evidencias (`docs/evidencias/`)
+# Evidencias del proyecto (`docs/evidencias/`)
 
-- [Entrega 1 — capturas/responsive report](entrega-1/README.md): cuatro viewports emulados, personalización por turno/perfil, elegibilidad horaria, vacío, error y recuperación.
-- [Entrega 2 — integración Oracle/.NET y evidencia del frontend](entrega-2/README.md): API/roles, alta de funcionario enlazado, turno 3, diferencia/saldo a favor, captura de carga y recorridos SPA.
-- [Entrega 3 — validación desde la SPA, fallo controlado, recuperación y repetición](entrega-3/README.md).
+Acá guardamos las salidas reales de las pruebas automatizadas para cada entrega:
 
-Las evidencias se generan ejecutando la aplicación o sus pruebas; no se crean reportes representativos de una ejecución que no ocurrió. Revisa cada informe para conocer el alcance, el reloj de pruebas y las limitaciones de emulación.
+- [Entrega 1 (`entrega-1/`)](entrega-1/README.md): capturas del prototipo en 4 tamaños de pantalla (`375x812`, `768x1024`, `1024x768`, `1440x900`) y reporte `responsive-report.json`.
+- [Entrega 2 (`entrega-2/`)](entrega-2/README.md): corridas de API/seguridad contra Oracle, pruebas de UI en Admin/Tótem/Caja y prueba de carga.
+- [Entrega 3 (`entrega-3/`)](entrega-3/README.md): ciclos completos desde el navegador (`RUN17` y `RUN18`), fallo y recuperación de `payments` y corridas anteriores de depuración.
+
+Todos los archivos JSON se generan automáticamente desde los scripts en `tests/` sin guardar contraseñas ni tokens.

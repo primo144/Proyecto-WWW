@@ -1,76 +1,73 @@
 # Entrega 1 — Prototipo frontend responsivo y dinámico
 
-## Caso, actor y flujo
+## Caso, actor y flujo elegido
 
-- **Caso:** Caso 18, Sistema de Emisión y Control de Vales de Alimentación.
-- **Actor principal:** funcionario de planta que trabaja por turnos.
-- **Objetivo:** obtener el vale de alimentación correspondiente a un servicio habilitado durante su turno.
-- **Flujo:** identificarse con un código ficticio → consultar los servicios → seleccionar uno → emitir y visualizar el comprobante imprimible.
-- **Requisitos del caso representados:** autenticación inicial como interacción de prototipo, emisión inferior a dos segundos por operación simulada, valorización según perfil y horario, registro de emisión demostrativo.
+- **Caso:** Caso 18 — Sistema de Emisión y Control de Vales de Alimentación (Libros Impresos S.A.).
+- **Actor principal:** Funcionario de planta que trabaja por turnos.
+- **Objetivo:** Identificarse, ver los servicios de alimentación disponibles para su turno y emitir el comprobante de su vale.
+- **Flujo:** Ingresar código de funcionario → consultar servicios del turno → elegir un servicio disponible → emitir y ver el comprobante imprimible.
+- **Requisitos cubiertos en el prototipo:** identificación por código (simulada), tiempo de respuesta menor a 2 segundos, valorización según perfil y horario del turno, y simulación de registro del vale.
 
-## Diseño y arquitectura de interfaz
+## Diseño previo y estructura del prototipo
 
-El **artefacto de diseño local equivalente a Figma** está en [`prototipos/entrega-1.html`](prototipos/entrega-1.html); documenta el flujo, la jerarquía y los frames para escritorio, tablet y móvil. El prototipo funcional navegable está en [`../frontend/prototipo-eval1.html`](../frontend/prototipo-eval1.html); permite recorrer el mismo flujo de inicio a fin y verificar escenarios seleccionables. No requiere cuenta de Figma. La macroestructura usa el grid de 12 columnas de Bootstrap; el encabezado, las acciones y los controles de cada tarjeta utilizan Flexbox; `frontend/prototipo/eval1.css` declara `box-sizing`, espacios, bordes y anchos de los componentes.
+Como diseño previo armamos [`docs/prototipos/entrega-1.html`](prototipos/entrega-1.html) (equivalente local al wireframe de Figma), donde definimos el flujo de 3 pasos y cómo se acomodan los bloques en móvil, tablet y escritorio.
 
-La página genera tarjetas y comprobantes con `document.createElement`, `querySelector`, `append` y `addEventListener`. Los datos no están incrustados en el HTML.
+El prototipo navegable está en [`frontend/prototipo-eval1.html`](../frontend/prototipo-eval1.html) junto con [`frontend/prototipo/eval1.css`](../frontend/prototipo/eval1.css) y [`frontend/prototipo/eval1.js`](../frontend/prototipo/eval1.js):
+
+- **Grid System:** usamos el grid de 12 columnas de Bootstrap 5.3 para dividir las dos zonas principales en pantalla grande (`col-lg-7` para consulta/catálogo y `col-lg-5` para el comprobante) y para las tarjetas de servicios (`col-12`, `col-md-6`, `col-xl-4`).
+- **Box Model:** en `eval1.css` definimos `box-sizing: border-box`, padding, bordes y anchos máximos para que nada se desborde ni quede apretado.
+- **Flexbox:** lo usamos dentro de la cabecera, las tarjetas de servicios, los formularios y los botones de acción para alinearlos y hacer que en celular se apilen.
+- **JavaScript DOM:** `eval1.js` no tiene tarjetas escritas a mano en el HTML; todo se genera y actualiza en tiempo de ejecución con `querySelector`, `createElement`, `append` y `addEventListener` según lo que responde la API simulada.
 
 ## API simulada
 
-Se ejecuta con un servidor Node.js mínimo sin dependencias, en [`../frontend/prototipo/server.mjs`](../frontend/prototipo/server.mjs). El adaptador conserva el estado en memoria y lo elimina al detener el proceso; no autentica cuentas, no usa base de datos y no representa vales reales.
+Para simular el backend levantamos un servidor simple en Node.js sin dependencias externas en [`frontend/prototipo/server.mjs`](../frontend/prototipo/server.mjs). Guarda los datos solo en memoria mientras está corriendo (si se cierra, se reinicia).
 
-| Operación | Contrato simulado | Resultado |
+| Operación | Endpoint simulado | Qué responde |
 | --- | --- | --- |
-| Identificación | `POST /api/demo/session` `{ "codigoFuncionario": "EMP001" }` | `200` con el perfil ficticio; `401` para un código desconocido |
-| Consulta | `GET /api/demo/services?scenario=success&codigoFuncionario=EMP001` | `200` con opciones, horarios y valores del perfil ficticio |
-| Consulta vacía | `GET /api/demo/services?scenario=empty&codigoFuncionario=EMP001` | `200` con `services: []` |
-| Error recuperable | `GET /api/demo/services?scenario=error&codigoFuncionario=EMP001` | Primer intento `503` comprensible; el reintento devuelve el catálogo ficticio |
-| Acción simulada | `POST /api/demo/vouchers` con código y servicio | `201` con comprobante ficticio; `409` si se repite el mismo servicio |
-| Validación de turno/ventana | `POST /api/demo/vouchers` con servicio no asignado al turno o fuera de ventana | `422`; servicio no emitible queda deshabilitado en la interfaz |
+| Identificación | `POST /api/demo/session` `{ "codigoFuncionario": "EMP001" }` | `200` con el perfil y turno de prueba; `401` si el código no existe |
+| Consulta normal | `GET /api/demo/services?scenario=success&codigoFuncionario=EMP001` | `200` con las opciones, horarios y montos del perfil |
+| Catálogo vacío | `GET /api/demo/services?scenario=empty&codigoFuncionario=EMP001` | `200` con `services: []` para mostrar estado vacío |
+| Error con reintento | `GET /api/demo/services?scenario=error&codigoFuncionario=EMP001` | Primer intento `503` con mensaje claro; al reintentar devuelve `200` |
+| Emitir vale | `POST /api/demo/vouchers` | `201` con el comprobante; `409` si ya emitió ese mismo servicio |
+| Fuera de turno / ventana | `POST /api/demo/vouchers` | `422` si el servicio no corresponde al turno o está fuera de horario (en la UI ese botón aparece deshabilitado) |
 
-Cada solicitud propaga o genera `X-Correlation-ID`. El selector visible permite comprobar normal, vacío y error sin editar código.
+En la pantalla hay un selector de escenario para probar normal, vacío y error sin tocar código, y cada request lleva `X-Correlation-ID`.
 
-## Supuestos explícitos del prototipo
+## Supuestos del prototipo
 
-- EMP001, EMP002, EMP003 y SEC001 son identidades ficticias; el prototipo no valida passwords ni crea sesiones reales.
-- Perfiles/turnos: EMP001/OBRERO/1, EMP002/ADMINISTRATIVO/2, EMP003/JEFE/3 y SEC001/SECRETARIA_GERENCIA/1.
-- El servicio devuelve sólo los dos servicios asignados al turno y tarifa del perfil. Horarios, valores CLP y la bandera fija `disponibleAhora` son ilustrativos, no datos oficiales ni lectura del reloj.
-- Emisión fuera de turno o con `disponibleAhora=false` recibe 422; la UI deshabilita ese botón. Error temporal devuelve 503 una vez por usuario y luego permite reintentar.
-- El estado se guarda en memoria hasta cerrar Node. No hay base de datos, cajero, visitantes, impresión física, auditoría, rendición ni integración de correo en este prototipo.
-- Las cuatro dimensiones de viewport son emulación headless; no certifican teléfonos, tótems ni impresoras.
+- Las cuentas `EMP001` (Obrero, turno 1), `EMP002` (Administrativo, turno 2), `EMP003` (Jefe, turno 3) y `SEC001` (Secretaría de Gerencia, turno 1) son solo de prueba; aquí todavía no hay contraseñas ni base de datos real.
+- Los valores en pesos, horarios y el campo fijo `disponibleAhora` son datos de ejemplo para mostrar la diferencia por perfil y cómo se bloquea un servicio fuera de ventana.
+- Los estados de carga, error y comprobante funcionan en memoria mientras corre Node; la caja, administración, correos e impresión física quedan fuera de esta primera entrega.
 
-## Trazabilidad de la rúbrica
+## Cómo cumple con la rúbrica (C1–C9)
 
-| Criterio | Evidencia de la entrega |
+| Criterio | Qué hicimos |
 | --- | --- |
-| C1 · Flujo y concerns (5 %) | Un flujo acotado de funcionario; se priorizan rapidez, legibilidad y recuperación del servicio. |
-| C2 · Diseño previo (15 %) | El HTML equivalente a herramienta de diseño contiene flujo y frames móvil, tablet y escritorio. |
-| C3 · Grid (15 %) | Bootstrap de 12 columnas, reflujo por breakpoint y cuatro screenshots/reporte. |
-| C4 · Box Model (10 %) | `box-sizing`, límites, padding y bordes en `eval1.css`. |
-| C5 · Flexbox (10 %) | Alineación de controles, tarjetas y acciones; apilamiento móvil. |
-| C6 · Coherencia (10 %) | Mismos pasos y jerarquía en diseño local y UI funcional. |
-| C7 · DOM (15 %) | `eval1.js` crea tarjetas, estados y recibo desde datos HTTP sin recarga. |
-| C8 · API dummy (10 %) | Consulta, emisión, vacío, error/reintento, personalización, reglas negativas y duplicado. |
-| C9 · Calidad (10 %) | Flujo fin a fin, cuatro viewports, carga, latencia <2 s y errores controlados. |
+| C1 · Flujo y concerns (5 %) | Acotamos el flujo al funcionario sacando su vale, priorizando que sea rápido, claro en celular/PC y con manejo de errores. |
+| C2 · Diseño previo (15 %) | `docs/prototipos/entrega-1.html` muestra el flujo y las vistas en móvil, tablet y escritorio antes de pasar al código. |
+| C3 · Grid System (15 %) | Usamos Bootstrap de 12 columnas para reordenar las zonas y tarjetas según el ancho de pantalla. |
+| C4 · Box Model (10 %) | Espaciados, bordes, `box-sizing` y límites de ancho definidos en `eval1.css`. |
+| C5 · Flexbox (10 %) | Alineación interna de cabecera, formularios, tarjetas y acciones; en móvil se apilan verticalmente. |
+| C6 · Coherencia (10 %) | El prototipo funcional sigue la misma estructura y pasos que el diseño previo. |
+| C7 · JavaScript DOM (15 %) | Todo el catálogo, estados de carga/error y el comprobante se construyen y actualizan por DOM desde `eval1.js`. |
+| C8 · Servicios dummy (10 %) | `server.mjs` cubre consulta, emisión, vacío, error `503` recuperable, duplicado `409` y rechazo `422`. |
+| C9 · Calidad y pruebas (10 %) | Flujo completo probado en 4 tamaños de pantalla, validaciones claras y tiempos de respuesta menores a 2 segundos. |
 
-## Ejecutar
+## Cómo ejecutarlo y evidencias
 
-Requiere Node.js 20 o superior. Desde la raíz del repositorio:
+Necesitas Node.js 20 o superior. Para levantarlo manualmente:
 
-```sh
+```powershell
 npm run prototype
 ```
 
-Abre `http://localhost:8081/prototipo-eval1.html`. Detén el servidor con `Ctrl+C`; los datos temporales se descartan.
+Después abre `http://localhost:8081/prototipo-eval1.html`.
 
-## Validación responsiva y evidencia
+Para correr las pruebas responsivas automáticas y generar las capturas:
 
-La prueba `npm run test:prototype` automatiza el flujo de consulta y emisión con Edge/Chrome, revisa ausencia de desbordamiento horizontal en `375 × 812`, `768 × 1024`, `1024 × 768` y `1440 × 900`, y genera una captura de página completa por tamaño. También comprueba identidad inválida, carga, catálogo por turno/perfil, servicio fuera de turno y de ventana, catálogo vacío, error y recuperación, duplicidad y latencia menor a dos segundos. En móvil el encabezado, controles y columnas se apilan; en tablet las tarjetas se presentan en dos columnas; en laptop y escritorio el panel usa dos regiones y el catálogo cambia el número de tarjetas por fila. La impresión oculta el formulario y produce un comprobante centrado.
+```powershell
+npm run test:prototype
+```
 
-La carpeta [`evidencias/entrega-1/`](evidencias/entrega-1/README.md) contiene las capturas y el reporte de la última ejecución. Los viewports son emulación de navegador headless, no pruebas en dispositivos físicos.
-
-## Archivos relevantes
-
-- `frontend/prototipo-eval1.html`
-- `frontend/prototipo/eval1.css`
-- `frontend/prototipo/eval1.js`
-- `frontend/prototipo/server.mjs`
+Eso prueba todo el flujo en Chromium/Chrome/Edge headless en `375x812`, `768x1024`, `1024x768` y `1440x900`, revisa que no haya scroll horizontal, verifica los errores y duplicados, y guarda el reporte y las 4 imágenes en [`docs/evidencias/entrega-1/`](evidencias/entrega-1/README.md).

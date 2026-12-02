@@ -1,108 +1,235 @@
 # Anexo de trazabilidad — Unidad 2
 
-Este anexo complementa el [informe de arquitectura](INFORME_UNIDAD_2_BACKEND.md) de la versión acumulativa Entrega 3. Los contratos y ejemplos son ficticios; Gateway es la única API backend pública y los servicios de dominio operan en la red privada de Compose.
+Este documento acompaña al [informe de arquitectura](INFORME_UNIDAD_2_BACKEND.md) con el detalle de contratos, permisos, diagramas del Gateway, clasificación de datos, credenciales y pruebas de carga en la rama `Entrega-3`.
 
-## Decisiones, entorno y límites
+## 1. Supuestos principales que tomamos
 
-| Tema | Decisión y comprobación | Límite explícito |
+| ID | Qué asumimos | Cómo lo reflejamos | Qué quedaría pendiente en un entorno real |
+| --- | --- | --- | --- |
+| A01 | La proyección de 2.000 vales/día sale de duplicar la dotación de 500 a 1.000 personas según el Caso 18. | Lo usamos de base para el ADR-001 (sin Big Data/gRPC). | Ajustar con datos reales de operación cuando exista. |
+| A02 | Como el caso no define concurrencia exacta, probamos 10 usuarios por 5 min y una ráfaga de 25 usuarios por 1 min. | El script `npm run test:oracle:load` mide latencia y uso de CPU/RAM en Docker. | Dimensionar carga real con la empresa antes de salir a producción. |
+| A03 | El tiempo de emisión `< 2 s` (RF2) aplica a la operación normal del funcionario en el tótem. | Se mide en la prueba funcional y en los ciclos de navegador. | Definir un SLA formal si se despliega en producción. |
+| A04 | Usamos la zona horaria `America/Santiago`; en las pruebas fijamos el reloj en 21:00 para probar `CENA1` del turno 2. | Los scripts prenden `DOTNET_ENVIRONMENT=Testing` y al terminar vuelven a `Production`. | Confirmar reglas de feriados con RR.HH. |
+| A05 | El ingreso es con código de funcionario y contraseña (biometría y tarjetas quedan para después). | PBKDF2 + JWT + sesiones en Oracle. | Integrar con directorio o lectores físicos en una fase 2. |
+| A06 | Los correos semanales se prueban en `sandbox`. | El SP en Oracle arma el resumen y marca `ENVIADO_SANDBOX`. | Conectar credenciales reales de SMTP o API de correo. |
+| A07 | Los únicos endpoints anónimos son catálogo público, sucursales, login y refresh. | El resto exige JWT válido y verificación de rol/dueño en el backend. | Confirmar si algún catálogo varía por sucursal. |
+| A08 | Los registros de vales, canjes y auditoría no se borran físicamente. | Anular un vale cambia su estado a `ANULADO` para conservar el historial. | Definir con la empresa cuántos años se guardan antes de archivar o purgar. |
+
+## 2. Resumen de cumplimiento (Módulos 1–10)
+
+| Módulo | Dónde está en el proyecto | Cómo se valida |
 | --- | --- | --- |
-| Sistemas | `auth`, `clients`, `inventory`, `orders`, `payments` conservan Oracle schemas separados; Orders solicita cotización a Inventory y liquidación a Payments. | Contenedores usan una imagen .NET común con procesos y credenciales de esquema diferenciados. |
-| Identidad del funcionario | Clients genera el ID de funcionario y lo entrega únicamente al endpoint interno de Auth; el ID es también el sujeto de sesión. El alta pública aislada de Auth no está publicada. | El smoke test prueba login, ficha propia, GraphQL y emisión del funcionario recién creado (P11/P28). |
-| Datos y carga | 2.000 vales/día es una proyección del caso, no una medición. | Se ejecutan perfiles sintéticos locales; no dimensionan producción. |
-| Credenciales | `.env` local ignorado por Git; tokens internos separados por destino y credenciales Oracle por schema. Nunca se sirven al navegador. | No se ha configurado un proveedor corporativo de secretos, TLS externo, HA ni rotación automatizada. |
-| Email | Procedimiento PL/SQL y adaptador `sandbox`; queda configurable el contrato HTTP de proveedor. | La entrega SMTP/API externa no se comprobó por falta de cuenta de proveedor. |
-| Condicionales | ADR-001 mantiene no aplicables big data y gRPC: CRUD/vales discretos y aviso semanal no requieren streaming. | Reevaluar si el volumen, la analítica o la latencia cambian. |
-| Retención | Vales, canjes, cierres y auditoría conservan historial operativo; sesiones expiran y se revocan. | Política institucional, borrado/purga programada y base legal no fueron provistos. |
+| M1 · Servicios desde pantallas | Tabla abajo + `backend/Libros.Api/Contracts.cs` + `GatewayModule.cs` | `tests/oracle/entrega2-smoke.mjs` |
+| M2 · Clases y cardinalidades | Módulo 2 del informe + `db/oracle/01-create-users.sql` | Build .NET + constraints Oracle |
+| M3 · Subsistemas e integración | Módulo 3 del informe + diagrama de secuencia abajo | Docker Compose + pruebas E2E |
+| M4 · Stakeholders y permisos | Sección 4 de este anexo + chequeos en cada módulo `.cs` | Pruebas de roles, anónimos e IDOR |
+| M5 · Gateway y fronteras | Sección 5 de este anexo + `GatewayModule.cs` | Pruebas de rutas bloqueadas y puertos privados |
+| M6 · Secretos e integraciones | Sección 7 de este anexo + `.env.example` | `Program.cs` exige secretos >= 32 chars (no placeholder) |
+| M7 · Datos sensibles | Sección 6 de este anexo + `Security.cs` | Pruebas de tokens, hash, IDOR y rechazo de precios falsos |
+| M8 · GraphQL privado | `backend/Libros.Api/GraphQLModule.cs` + `totemView.js` / `adminView.js` | Pruebas de agregación, `partialErrors` y límites |
+| M9 · Analítica, gRPC y carga | ADR-001 del informe + `tests/oracle/load-entrega2.mjs` | [`load-report-2026-11-30T00-18-48-347Z.json`](evidencias/entrega-2/load-report-2026-11-30T00-18-48-347Z.json) |
+| M10 · Backend completo | `.github/workflows/ci.yml` + `docker-compose.yml` + scripts en `tests/oracle/` | [`RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json`](evidencias/entrega-2/RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json) |
 
-## Catálogo de servicios externos (resumen)
+## 3. Catálogo de contratos HTTP externos
 
-Todo JSON usa `Content-Type: application/json`; importes son enteros CLP y las respuestas propaguen `X-Correlation-ID`. El servidor es autoridad de estado, tarifa, propiedad y cálculo.
+Todos los endpoints reciben y devuelven JSON (`Content-Type: application/json`), devuelven `X-Correlation-ID` y manejan los montos como enteros en pesos chilenos (CLP).
 
-| Servicio / pantalla | Contrato externo | Rol y regla principal |
-| --- | --- | --- |
-| P01 catálogo | `GET /api/v1/public/products?available=true`; `GET /api/v1/public/branches` | Anónimo; únicamente campos públicos del catálogo/sucursales. |
-| P01 sesión | `POST /api/v1/auth/login`, `/refresh`, `/logout` | Login/refresh requieren credencial válida; refresh rota; logout revoca. |
-| P02 ficha y turno | `GET /api/v1/clients/employees/me`; `PUT /api/v1/clients/employees/{id}/shift` | Usuario sólo consulta su ficha; cambio de turno sólo Admin. |
-| P04 personal y perfiles | `GET/POST/PUT /api/v1/clients/employees`, `/profiles` | Gestión sólo Admin; alta crea ficha y cuenta Auth ligadas con el mismo ID. |
-| P02 menú/tarifas | `GET/POST/PUT /api/v1/inventory/services`, `/valuations` | Usuario autenticado consulta; Admin gestiona. |
-| P01/P03 productos | `GET/POST/PUT /api/v1/inventory/products` | Consulta autenticada; Admin modifica. Inventory cotiza por IDs, no por precios del browser. |
-| P02 vales | `GET /api/v1/orders/vouchers/my`; `POST /api/v1/orders/vouchers/issue` | Funcionario sólo su ficha, servicio en turno/ventana, tarifa de perfil, cupo/idempotencia. |
-| P02/CU7 adicionales | `POST /api/v1/orders/vouchers/additional`; `POST /api/v1/orders/vouchers/{id}/print` | Admin emite; impresión por titular o Admin; el historial no se borra. |
-| P03/CU5 venta | `POST /api/v1/orders/vouchers/{numero}/redeem` | Cajero; sólo `IMPRESO`; servidor cotiza, cubre el vale, registra saldo/diferencia y una transacción idempotente. |
-| P04/CU6 auditoría | `GET /api/v1/orders/reports/audit`, `GET /api/v1/payments/reconciliation`, `POST .../close` | Admin. |
-| P02/P04 avisos | `GET /api/v1/payments/notifications/weekly`, `POST .../run` | Usuario ve avisos propios; Admin dispara y ve el proceso global. |
-| P02/P04 agregado | `POST /api/v1/graphql` (`miResumenComensal`, `detalleVale`, `panelAuditoria`, `catalogoCasino`) | Sesión autenticada; resolver vuelve a validar propiedad/rol. No se publica el endpoint interno de GraphQL. |
+| Recurso | Método y ruta | Entrada principal | Respuesta de éxito | Quién entra |
+| --- | --- | --- | --- | --- |
+| Health | `GET /health` | — | `200 { status, service }` | Anónimo |
+| Catálogo | `GET /api/v1/public/products?available=true` | Query `available` opcional | `200 { products: [...] }` | Anónimo |
+| Sucursales | `GET /api/v1/public/branches` | — | `200 { branches: [...] }` | Anónimo |
+| Login | `POST /api/v1/auth/login` | `codigoFuncionario`, `password` | `200 { accessToken, refreshToken, expiresIn, user }` | Anónimo |
+| Refresh | `POST /api/v1/auth/refresh` | `refreshToken` | Nuevos tokens (rota refresh) | Anónimo con refresh válido |
+| Logout | `POST /api/v1/auth/logout` | Header `Bearer` | `200 { ok, message }` | Autenticado |
+| Mi ficha | `GET /api/v1/clients/employees/me` | Header `Bearer` | `200 { employee }` | Autenticado |
+| Funcionarios | `GET /api/v1/clients/employees?ids=...` | Filtro opcional | `200 { employees }` | Admin |
+| Alta funcionario | `POST /api/v1/clients/employees` | Ficha, rol, perfil, turno, password | `201 { employee }` (crea cuenta en Auth con el mismo ID) | Admin |
+| Asignar turno | `PUT /api/v1/clients/employees/{id}/shift` | `numeroTurno`, `sucursalCodigo`, año/mes opcional | `200 { shift }` | Admin |
+| Perfiles | `GET/POST/PUT /api/v1/clients/profiles` | Datos del perfil y multi-vale | `200` / `201 { profile }` | Todos leen; Admin crea/edita |
+| Sucursales op. | `GET /api/v1/clients/branches` | — | `200 { branches }` | Autenticado |
+| Productos | `GET/POST/PUT /api/v1/inventory/products` | Datos del producto | `200` / `201 { product }` | Todos leen; Admin crea/edita |
+| Servicios | `GET/POST/PUT /api/v1/inventory/services` | Servicios, ventanas y valorizaciones | `200` / `201 { service }` | Todos leen; Admin crea/edita |
+| Valorizaciones | `GET/PUT /api/v1/inventory/valuations` | Servicio, perfil, monto, vigente | `200 { valuations }` | Todos leen; Admin actualiza |
+| Mis vales | `GET /api/v1/orders/vouchers/my?estado=...` | Filtro opcional | `200 { vouchers }` | Autenticado (solo los propios) |
+| Listado vales | `GET /api/v1/orders/vouchers?...` | Filtros opcionales | `200 { vouchers }` | Admin y Cajero |
+| Ver vale | `GET /api/v1/orders/vouchers/by-number/{numero}` y `/{id}` | — | `200 { voucher }` | Dueño, Cajero o Admin |
+| Emitir vale | `POST /api/v1/orders/vouchers/issue` | `servicioCodigo`, `sucursalEmisionCodigo`, visita opcional | `201 { voucher, elapsedMs }` | Funcionario |
+| Vale adicional | `POST /api/v1/orders/vouchers/additional` | Tipo, funcionario/visita, servicio, sucursal, motivo | `201 { voucher }` | Admin |
+| Imprimir vale | `POST /api/v1/orders/vouchers/{id}/print` | `{}` | `200 { voucher }` | Dueño / Admin / Cajero |
+| Anular vale | `POST /api/v1/orders/vouchers/{id}/cancel` | — | `200 { voucher }` | Admin |
+| Canjear vale | `POST /api/v1/orders/vouchers/{numero}/redeem` | Casino, items (`productoId`, `cantidad`), medio de pago | `201 { voucher, redemption, paymentTransaction }` | Cajero |
+| Auditoría | `GET /api/v1/orders/reports/audit` | — | `200 { summary, byService, byEmployee }` | Admin |
+| Pagos | `GET /api/v1/payments/transactions` | Filtros opcionales | `200 { transactions }` | Admin (todas) / Cajero (propias) |
+| Rendición | `GET /api/v1/payments/reconciliation` y `POST .../close` | Casino, año y mes | `200` / `201 { closure }` | Admin |
+| Avisos | `POST /api/v1/payments/notifications/weekly/run` y `GET .../weekly` | Rango de fechas opcional | `200` | Admin ejecuta; cada uno ve los suyos |
+| GraphQL | `POST /api/v1/graphql` | Query GraphQL | `200 { data, errors? }` | Autenticado |
 
-El [código de Gateway](../backend/Libros.Api/GatewayModule.cs) contiene la allowlist. El Gateway comprueba la sesión contra Auth, descarta `x-user-*` externos y reconstituye el contexto. Un prefijo autorizado no concede por sí solo todos los verbos: Clients, Inventory, Orders y Payments autorizan cada operación. `POST /api/v1/payments/transactions/settle` y `/internal/*` responden `404` desde la frontera pública.
+### Ejemplos de payloads (ficticios)
 
-## Mapa de integración y clases de dominio
+Login:
+```json
+// POST /api/v1/auth/login
+{ "codigoFuncionario": "EMP001", "password": "<password-de-prueba>" }
 
-```mermaid
-flowchart LR
-  Browser --> Nginx --> Gateway
-  Gateway --> Auth
-  Gateway --> Clients
-  Gateway --> Inventory
-  Gateway --> Orders
-  Gateway --> Payments
-  Gateway --> GraphQL
-  Orders --> Clients
-  Orders --> Inventory
-  Orders --> Payments
-  GraphQL --> Clients
-  GraphQL --> Inventory
-  GraphQL --> Orders
-  GraphQL --> Payments
-  Auth --> AUTH_SVC
-  Clients --> CLIENTS_SVC
-  Inventory --> INVENTORY_SVC
-  Orders --> ORDERS_SVC
-  Payments --> PAYMENTS_SVC
+// Respuesta 200 (valores ficticios)
+{
+  "accessToken": "<access-token>",
+  "refreshToken": "<refresh-token>",
+  "expiresIn": "15m",
+  "user": { "id": "<uuid>", "codigoFuncionario": "EMP001", "role": "FUNCIONARIO" }
+}
 ```
+
+Emisión y canje:
+```json
+// POST /api/v1/orders/vouchers/issue
+{ "servicioCodigo": "CENA1", "sucursalEmisionCodigo": "CENTRAL", "nombreBeneficiarioVisita": null }
+
+// POST /api/v1/orders/vouchers/{numero}/redeem
+{
+  "casinoCodigo": "CASINO_CENTRAL_COMEDOR",
+  "items": [{ "productoId": "<uuid-producto>", "cantidad": 2 }],
+  "metodoPagoDiferencia": "EFECTIVO"
+}
+```
+
+## 4. Matriz de permisos por ruta y rol
+
+| Ruta / operación | Anónimo | Funcionario | Cajero | Administrador | Validación extra en backend |
+| --- | --- | --- | --- | --- | --- |
+| `public/products`, `public/branches`, `auth/login`, `auth/refresh` | Sí | Sí | Sí | Sí | Solo datos públicos del catálogo; refresh válido |
+| `auth/logout` | No | Sí | Sí | Sí | Revoca la sesión en `AUTH_SVC.SESSIONS` |
+| `POST clients/employees` | No | No | No | Sí | Crea ficha en Clients y cuenta ligada en Auth (`/internal/users`) |
+| `GET clients/branches`, `profiles`, `inventory/*` | No | Sí | Sí | Sí | Solo lectura con sesión válida |
+| `GET clients/employees/me`, `employees/{id}` | No | Propia | Propia | Sí | Si otro funcionario intenta leer un ID ajeno recibe `403` |
+| `GET clients/employees` | No | No | No | Sí | Solo Admin |
+| `POST/PUT` en `profiles`, `shift`, `products`, `services`, `valuations` | No | No | No | Sí | Verificado por rol en cada servicio |
+| `GET orders/vouchers/my` | No | Propios | Propios (vacío si no tiene) | Propios (vacío si no tiene) | Filtra por el `userId` del token |
+| `GET orders/vouchers` | No | No | Sí | Sí | Máximo 200 registros |
+| `GET vouchers/by-number/{n}` y `/{id}` | No | Propio | Sí | Sí | Funcionario ajeno recibe `403` |
+| `POST vouchers/issue` | No | Sí | No | No | Valida turno, ventana horaria, perfil y cupo |
+| `POST vouchers/additional`, `POST vouchers/{id}/cancel` | No | No | No | Sí | Solo Admin; anular solo permite `EMITIDO`/`IMPRESO` |
+| `POST vouchers/{id}/print` | No | Propio | Sí | Sí | Pasa de `EMITIDO` a `IMPRESO` |
+| `POST vouchers/{n}/redeem` | No | No | Sí | No | Solo Cajero y vale `IMPRESO`; calcula total en servidor |
+| `GET orders/reports/audit` | No | No | No | Sí | Solo Admin |
+| `GET payments/transactions` | No | No | Propios | Sí | Cajero queda filtrado a su `CASHIER_ID` |
+| `reconciliation`, `reconciliation/close`, `notifications/weekly/run` | No | No | No | Sí | Solo Admin |
+| `GET notifications/weekly` | No | Propios | Propios | Todos | Cada uno ve los propios salvo Admin |
+| `POST graphql` | No | Sí | Sí | Sí | Los resolvers revisan rol y dueño de los datos |
+| `POST payments/transactions/settle` y `/internal/*` | `404` | `404` | `404` | `404` | Bloqueado en el Gateway; solo se llama dentro de la red privada |
+
+## 5. UML del Gateway y secuencia de canje
+
+### Clases del API Gateway
 
 ```mermaid
 classDiagram
-  Funcionario "*" --> "1" PerfilComensal
-  Funcionario "1" --> "0..*" TurnoMensual
-  Funcionario "1" --> "0..*" Vale
-  ServicioAlimentacion "1" --> "0..*" VentanaServicio
-  ServicioAlimentacion "1" --> "1..*" ValorizacionPerfil
-  Vale "1" --> "0..1" Canje
-  Canje "1" *-- "1..*" ItemCanje
-  Canje "1" --> "1" TransaccionPago
+  class ApiGateway {
+    +Forward(request)
+    +Resolve(path, method)
+    +ApplyRateLimit()
+    +PropagateCorrelationId()
+  }
+  class RouteResolver {
+    +Resolve(path, method) GatewayRoute?
+    +RejectUnknownRoute() 404
+  }
+  class GatewayRoute {
+    +service: string
+    +internalPath: string
+    +anonymous: bool
+  }
+  class AuthVerifier {
+    +VerifyAccessToken(token) UserContext
+  }
+  class InternalHttpClient {
+    +Forward(route, identity, correlationId)
+    +ApplyTimeout()
+    +StripUntrustedHeaders()
+  }
+  class SecretProvider {
+    +GetServiceToken(service) string
+  }
+  class AuthService
+  class UpstreamService {
+    +health()
+  }
+  ApiGateway "1" --> "1" RouteResolver : listaPermitida
+  RouteResolver "1" --> "0..*" GatewayRoute : resuelve
+  ApiGateway "1" --> "1" AuthVerifier : validaSesion
+  AuthVerifier "1" --> "1" AuthService : internalVerify
+  ApiGateway "1" --> "1" InternalHttpClient : reenvia
+  InternalHttpClient "1" --> "1" SecretProvider : tokenPorDestino
+  InternalHttpClient "1" --> "1..*" UpstreamService : httpPrivado
 ```
 
-Las cardinalidades corresponden al dominio: funcionario/perfil único, turno por período, servicio con ventanas/tarifas múltiples, un canje por vale y al menos un detalle por canje confirmado. Las constraints Oracle (incluida unicidad de canje e idempotencia de pago) refuerzan estas reglas.
+### Flujo de canje en caja (secuencia)
 
-## Clasificación de datos y permisos
+```mermaid
+sequenceDiagram
+  actor Cajero
+  participant SPA as Browser / Caja
+  participant GW as API Gateway
+  participant Auth as Auth Service
+  participant Orders as Orders Service
+  participant Inv as Inventory Service
+  participant Pay as Payments Service
+  participant DB as Oracle schemas
+  Cajero->>SPA: busca vale, elige productos y casino
+  SPA->>GW: POST /orders/vouchers/{n}/redeem + Bearer
+  GW->>Auth: verifica sesión activa y rol
+  Auth-->>GW: UserContext validado
+  GW->>Orders: reenvía identidad + token interno
+  Orders->>DB: busca vale en estado IMPRESO
+  Orders->>Inv: cotiza productos con precios oficiales
+  Inv->>DB: lee catálogo disponible
+  Inv-->>Orders: detalle y total
+  Orders->>Pay: liquida con llave VOUCHER:{id}
+  Pay->>DB: guarda transacción idempotente
+  Pay-->>Orders: pago LIQUIDADO
+  Orders->>DB: actualiza vale a CANJEADO y guarda items
+  Orders-->>GW: vale + detalle + pago
+  GW-->>SPA: respuesta + X-Correlation-ID
+  SPA-->>Cajero: muestra saldo a favor o diferencia
+```
 
-| Datos | Clase / custodio | Acceso y protección |
+### Justificación de cardinalidades del dominio
+
+| Relación | Cardinalidad | Por qué es así en el caso |
 | --- | --- | --- |
-| Nombre, categoría, precio y disponibilidad de producto | Público / Inventory | Catálogo anónimo sólo expone campos permitidos. |
-| Código, nombre, turno, perfil y sucursal | Personal interno / Clients | Titular y Admin según operación; no se publica la lista completa. |
-| RUT y email | Personal restringido / Clients | Titular/Admin; email sólo en flujo de avisos; excluir de logs/evidencia. |
-| Password/hash, refresh y tokens | Credenciales / Auth | PBKDF2-HMAC-SHA256 con salt; hash refresh, access 15 min, refresh 7 días, revocación persistida. |
-| Vale, consumo, transacción y cierre | Financiero-operativo / Orders/Payments | Titular, cajero y Admin por función; precio y total autoritativos del backend. |
-| Secreto de proveedor y tokens servicio | Secretos de integración | Variables locales por servicio/destino; no están en browser ni reportes. |
+| Funcionario – PerfilComensal | `*` a `1` | Cada funcionario tiene un perfil (Obrero, Jefe, Secretaria multi-vale, etc.). |
+| Funcionario – TurnoMensual | `1` a `0..*` | El turno se asigna mes a mes (`UNIQUE(EMPLOYEE_ID, SHIFT_YEAR, SHIFT_MONTH)`). |
+| Servicio – VentanaServicio | `1` a `0..*` | Un servicio base tiene ventanas por turno (ej. Desayuno en T1 y T3), y un adicional como `REUNION_COFFEE` puede no tener ventana fija. |
+| Servicio – ValorizacionPerfil | `1` a `1..*` | Cada servicio activo tiene tarifas positivas por perfil. |
+| Funcionario – Vale | `0..1` a `0..*` | Un vale normal tiene titular; uno de visita no personalizada deja `EMPLOYEE_ID` nulo. |
+| Vale – Canje | `1` a `0..1` | Un vale se puede canjear máximo una vez (`UNIQUE(VOUCHER_ID)`). |
+| Canje – CanjeItem | `1` a `1..*` | Todo canje debe incluir al menos un producto consumido. |
+| Canje – TransaccionPago | `1` a `1` | Cada canje queda amarrado a una sola liquidación idempotente. |
 
-Los intentos anónimos, IDOR, rol, cabeceras de identidad falsas, settlement público y escritura de Inventory por cajero se comprueban en P02–P06 y P22–P29 del smoke. Los resolvers GraphQL autorizan campos/recursos y limitan profundidad 4, 40 alias y complejidad aproximada 500; P08/P09 comprueban rechazos.
+## 6. Clasificación y resguardo de datos
 
-## Modelo de secretos y credenciales
+| Dato | Clasificación | Dónde se guarda | Quién lo ve y cómo se protege |
+| --- | --- | --- | --- |
+| Nombre, categoría, disponibilidad y precio de producto | Público | `INVENTORY_SVC.PRODUCTS` | Cualquiera en el catálogo público; solo Admin edita |
+| Código, nombre, perfil, sucursal y turno | Interno | `CLIENTS_SVC` | Titular y Admin |
+| RUT y correo | Personal restringido | `CLIENTS_SVC.EMPLOYEES` | Solo titular y Admin; el correo se usa para avisos; no se guarda en logs |
+| Contraseña / hash / refresh / JWT | Credencial | `AUTH_SVC` | Clave con PBKDF2-HMAC-SHA256 + sal; refresh hasheado con SHA-256; nunca vuelve al frontend |
+| Vales, consumos, pagos y cierres | Operativo / financiero | `ORDERS_SVC`, `PAYMENTS_SVC` | Titular, Cajero (sus operaciones) y Admin; montos calculados en backend |
 
-| Referencia | Consumidor | Restricción |
+No implementamos purga automática de tablas históricas porque los vales y canjes se necesitan para auditoría y conciliación mensual; las sesiones expiradas o revocadas simplemente dejan de validarse.
+
+## 7. Variables de entorno y secretos
+
+| Variable | Consumidor | Restricción |
 | --- | --- | --- |
-| `ORACLE_SYSTEM_PASSWORD` | Oracle/Reset | Sólo inicialización/reset; Oracle sin puerto host. |
-| `*_DB_PASSWORD` | Servicio dueño del schema | Usuarios `*_SVC` diferentes y permisos de schema. |
-| `JWT_SECRET` | Auth | Sólo firma/verificación de sesión. |
-| `INTERNAL_TOKEN_{AUTH,CLIENTS,INVENTORY,ORDERS,PAYMENTS,GRAPHQL}` | Gateway/cliente de servicio correspondiente | Secretos distintos por destino, mínimo privilegio y validación constante-tiempo. |
-| `EMAIL_API_URL`, `EMAIL_API_KEY` | Payments | Sandbox por defecto; externos sólo en modo HTTP configurado. |
+| `ORACLE_SYSTEM_PASSWORD` | Contenedor Oracle / reset | Solo inicialización y reset |
+| `AUTH_DB_PASSWORD`, `CLIENTS_DB_PASSWORD`, `INVENTORY_DB_PASSWORD`, `ORDERS_DB_PASSWORD`, `PAYMENTS_DB_PASSWORD` | Cada servicio con su usuario Oracle | Cada esquema tiene usuario propio |
+| `JWT_SECRET` | `auth-service` | Solo firma/verifica JWT |
+| `INTERNAL_TOKEN_AUTH`, `CLIENTS`, `INVENTORY`, `ORDERS`, `PAYMENTS`, `GRAPHQL` | Gateway y servicios internos | Distintos por destino; se validan en tiempo constante |
+| `EMAIL_API_URL`, `EMAIL_API_KEY` | `payments-service` | Vacíos por defecto en `sandbox`; se llenan si se activa modo `http` |
 
-En local, valores concretos se suministran en `.env`, excluido por Git; el anexo documenta las referencias sin valores. La implementación no incluye un vault administrado ni rotación automática coordinada: antes de producción se debe conectar un proveedor de secretos y documentar permisos, rotación y revocación.
+## 8. Resultados de validación de backend y carga en `Entrega-3`
 
-## GraphQL, ADR y prueba reproducible
-
-`miResumenComensal` agrega ficha/turno de Clients, menú/valores de Inventory, vales de Orders y avisos de Payments. `panelAuditoria` agrega Orders y rendición de Payments sólo para Admin. Los errores secundarios aparecen en `partialErrors`; el frontend no los presenta como datos completos.
-
-**ADR-001:** no separar big-data ni gRPC para este alcance de transacciones discretas/aviso semanal. Se caracteriza el laboratorio con 10 usuarios/5 min y 25/1 min, alternando catálogo y GraphQL. La corrida [`load-report-2026-11-30T00-18-48-347Z.json`](evidencias/entrega-2/load-report-2026-11-30T00-18-48-347Z.json) produjo p95 de 82 ms y 45 ms respectivamente, 0 fallos y 30 muestras CPU/RAM por contenedor. No es capacidad/SLO de producción.
-
-La ejecución consolidada de contrato, autorización, alta, turnos, emisión, canje, saldo a favor y PL/SQL es [`RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json`](evidencias/entrega-2/RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json) (32/32 aprobadas). El runbook [`run-entrega2-tests.ps1`](../tests/oracle/run-entrega2-tests.ps1) reconstruye Gateway, restablece Oracle y ejecuta smoke/API, UI admin, flujos de tótem/caja y carga. Datos ficticios y Docker local/headless; email externo, impresora física, WAN y concurrencia real permanecen fuera de esta evidencia.
+- **Suite de API, seguridad y UI:** [`RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json`](evidencias/entrega-2/RUN_UNIT2_2026-11-30T00-18-36-378Z/summary.json) → **32 aprobadas, 0 fallidas**.
+- **Prueba de carga local:** [`load-report-2026-11-30T00-18-48-347Z.json`](evidencias/entrega-2/load-report-2026-11-30T00-18-48-347Z.json) → 10 usuarios por 5 min (**p95 = 82 ms**) y ráfaga de 25 usuarios por 1 min (**p95 = 45 ms**), **0 errores** y 30 muestras de CPU/memoria por contenedor.
