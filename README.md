@@ -3,7 +3,7 @@
 **Proyecto:** Caso 18 — Sistema de Emisión y Control de Vales de Alimentación (Libros Impresos S.A.)  
 **Integrantes:** Cristobal Barahona (202373545-0), Renato Roggia, Isidora Villegas, Rodrigo Ramirez
 
-Esta rama contiene el prototipo web responsivo y la API simulada en memoria para la Evaluación 1. El resto de los archivos heredados de `main` se conservan aparte como base para las entregas siguientes.
+Esta rama contiene el prototipo web responsivo y la API simulada en memoria para la Evaluación 1.
 
 ## Documentación y archivos de la entrega
 
