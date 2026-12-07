@@ -6,6 +6,7 @@ Rama acumulativa: conserva la Entrega 1 (prototipo responsivo, equivalente local
 - [Matriz de contratos, permisos y datos — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Informe de integración y validación — Unidad 3](docs/INFORME_UNIDAD_3_VALIDACION.md)
+- [Modelo arquitectónico C4 (Structurizr DSL)](docs/arquitectura/libros-impresos-c4.dsl)
 - [Matriz de trazabilidad Unidad 3](docs/TRAZABILIDAD_UNIDAD_3.csv)
 - [Informe y evidencias de la Entrega 1](docs/ENTREGA_1_FRONTEND.md)
 - [Enunciado del Caso 18 y pautas](docs/enunciados/)
@@ -31,7 +32,8 @@ Requisitos: Docker Desktop/Compose v2, .NET SDK 10 y Node.js 20+ para las suites
 3. Construye y levanta el stack:
 
    ```powershell
-   docker compose up --build -d
+   docker compose build gateway
+   docker compose up -d
    docker compose ps
    Invoke-RestMethod http://localhost:8080/health
    ```

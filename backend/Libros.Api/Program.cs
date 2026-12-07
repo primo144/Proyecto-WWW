@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Net;
 using System.Text.Json.Serialization;
 using System.Threading.RateLimiting;
@@ -56,6 +57,7 @@ else
 }
 app.Use(async (context, next) =>
 {
+    var stopwatch = Stopwatch.StartNew();
     var correlationId = InternalSecurity.CorrelationId(context);
     try { await next(context); }
     catch (DomainException ex) when (!context.Response.HasStarted)
@@ -75,6 +77,20 @@ app.Use(async (context, next) =>
         app.Logger.LogError(ex, "Unhandled request failure. correlationId={CorrelationId}", correlationId);
         context.Response.Clear(); context.Response.StatusCode = StatusCodes.Status500InternalServerError;
         await context.Response.WriteAsJsonAsync(new { error = new { code = "INTERNAL_ERROR", message = "No fue posible completar la operación.", correlationId } }, context.RequestAborted);
+    }
+    finally
+    {
+        if (context.Request.Path != "/health")
+        {
+            app.Logger.LogInformation(
+                "HTTP {Method} {Path} -> {StatusCode} ({ElapsedMs}ms) service={Service} correlationId={CorrelationId}",
+                context.Request.Method,
+                context.Request.Path.Value ?? "/",
+                context.Response.StatusCode,
+                stopwatch.ElapsedMilliseconds,
+                kind,
+                correlationId);
+        }
     }
 });
 app.Use(async (context, next) =>

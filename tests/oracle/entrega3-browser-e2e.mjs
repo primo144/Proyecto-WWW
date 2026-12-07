@@ -13,6 +13,10 @@ const sourceWorktreeChanges = execFileSync('git', ['status', '--porcelain', '--u
 const sourceWorktreeClean = sourceWorktreeChanges.length === 0;
 const sourceChangedFiles = sourceWorktreeChanges.map((line) => line.slice(3));
 const gitBranch = execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim();
+const executor = process.env.TEST_EXECUTOR || (() => {
+  try { return execFileSync('git', ['config', 'user.name'], { cwd: root, encoding: 'utf8' }).trim(); }
+  catch { return ''; }
+})() || 'Equipo Caso 18';
 const gateway = process.env.GATEWAY_URL || 'http://localhost:8080';
 const frontend = process.env.FRONTEND_URL || 'http://localhost:3000';
 const runId = process.env.RUN_ID || `RUN_BROWSER_${Date.now()}`;
@@ -73,7 +77,18 @@ async function waitForToasts(page) {
 }
 
 function addObservation(results, id, name, observed, details = {}) {
-  results.push({ id, name, result: 'PASSED', ...observed, ...details });
+  const evidenceId = `E${String(results.length + 1).padStart(2, '0')}`;
+  results.push({ evidenceId, id, name, result: 'PASSED', ...observed, ...details });
+}
+
+function santiagoTimestamp(date = new Date()) {
+  const formatted = new Intl.DateTimeFormat('sv-SE', {
+    timeZone: 'America/Santiago',
+    year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', second: '2-digit',
+    hour12: false
+  }).format(date);
+  return `${formatted} (America/Santiago)`;
 }
 
 async function main() {
@@ -92,7 +107,11 @@ async function main() {
     assert.equal(health.status, 200);
     const anonymous = await api('/api/v1/orders/vouchers/my');
     assert.equal(anonymous.status, 401);
-    addObservation(results, 'CA01/P01', 'Gateway ready; anonymous order request is rejected', { httpHealth: health.status, anonymousStatus: anonymous.status });
+    addObservation(results, 'CA01/P01', 'Gateway ready; anonymous order request is rejected', {
+      httpHealth: health.status,
+      anonymousStatus: anonymous.status,
+      correlationIds: [health.correlationId, anonymous.correlationId]
+    });
 
     const adminBootstrap = await api('/api/v1/auth/login', { method: 'POST', body: { codigoFuncionario: 'ADM001', password } });
     assert.equal(adminBootstrap.status, 200);
@@ -128,7 +147,8 @@ async function main() {
       emitted: 2,
       distinctVoucherNumbers: multiA.data.voucher.numeroVale !== multiB.data.voucher.numeroVale,
       branches: [multiA.data.voucher.sucursalEmisionCodigo, multiB.data.voucher.sucursalEmisionCodigo],
-      duplicateStatus: multiDuplicate.status
+      duplicateStatus: multiDuplicate.status,
+      correlationIds: [assigned.correlationId, multiA.correlationId, multiB.correlationId, multiDuplicate.correlationId]
     });
 
     const offShiftEmployee = await api('/api/v1/auth/login', { method: 'POST', body: { codigoFuncionario: 'EMP001', password } });
@@ -139,7 +159,11 @@ async function main() {
     });
     assert.equal(offShiftIssue.status, 422);
     assert.equal(offShiftIssue.data.error.code, 'FUERA_DE_HORARIO');
-    addObservation(results, 'CA03/P03', 'Issue request for a service outside the employee shift is rejected', { status: offShiftIssue.status, errorCode: offShiftIssue.data.error.code });
+    addObservation(results, 'CA03/P03', 'Issue request for a service outside the employee shift is rejected', {
+      status: offShiftIssue.status,
+      errorCode: offShiftIssue.data.error.code,
+      correlationIds: [offShiftIssue.correlationId]
+    });
 
     await page.goto(frontend, { waitUntil: 'domcontentloaded' });
     await login(page, 'EMP002');
@@ -213,7 +237,12 @@ async function main() {
     assert.equal(idor.status, 403);
     const rbac = await api('/api/v1/orders/reports/audit', { token: employeeSession.accessToken });
     assert.equal(rbac.status, 403);
-    addObservation(results, 'CA06/P06', 'Duplicate voucher, IDOR and role escalation attempts are denied', { duplicateStatus: duplicateIssue.status, idorStatus: idor.status, adminRouteStatus: rbac.status });
+    addObservation(results, 'CA06/P06', 'Duplicate voucher, IDOR and role escalation attempts are denied', {
+      duplicateStatus: duplicateIssue.status,
+      idorStatus: idor.status,
+      adminRouteStatus: rbac.status,
+      correlationIds: [duplicateIssue.correlationId, idor.correlationId, rbac.correlationId]
+    });
 
     const employeeServiceSession = await api('/api/v1/auth/login', { method: 'POST', body: { codigoFuncionario: 'EMP002', password } });
     assert.equal(employeeServiceSession.status, 200);
@@ -348,6 +377,8 @@ async function main() {
     await writeFile(path.join(outDir, 'summary.json'), JSON.stringify({
       runId,
       generatedAt: new Date().toISOString(),
+      generatedAtSantiago: santiagoTimestamp(),
+      executor,
       gitBranch,
       codeCommit,
       sourceWorktreeClean,
@@ -359,6 +390,9 @@ async function main() {
       cashierViewport,
       passed: results.length,
       failed: 0,
+      blocked: 0,
+      notExecuted: 0,
+      backendLogsFile: 'backend-logs.txt',
       tests: results
     }, null, 2));
     console.log(`${results.length} browser acceptance checks passed (${runId}); report and captures saved under docs/evidencias/entrega-3/${runId}/.`);
@@ -367,6 +401,8 @@ async function main() {
     await writeFile(path.join(outDir, 'summary.json'), JSON.stringify({
       runId,
       generatedAt: new Date().toISOString(),
+      generatedAtSantiago: santiagoTimestamp(),
+      executor,
       gitBranch,
       codeCommit,
       sourceWorktreeClean,
@@ -374,6 +410,8 @@ async function main() {
       result: 'FAILED',
       passed: results.filter((item) => item.result === 'PASSED').length,
       failed: 1,
+      blocked: 0,
+      notExecuted: Math.max(0, 10 - results.length - 1),
       error: error.message,
       tests: results,
       pageErrors

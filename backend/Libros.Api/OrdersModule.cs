@@ -62,11 +62,12 @@ public static class OrdersModule
             var timer = Stopwatch.StartNew();
             var user = RequestContext.Require(context);
             if (user.Role != "FUNCIONARIO") throw new DomainException(403, "FORBIDDEN", "Solo un funcionario puede emitir en el tótem.");
-            var employee = await internalHttp.GetAsync<EmployeeResponse>("CLIENTS", "/employees/me", user, context.TraceIdentifier, ct);
+            var correlationId = InternalSecurity.CorrelationId(context);
+            var employee = await internalHttp.GetAsync<EmployeeResponse>("CLIENTS", "/employees/me", user, correlationId, ct);
             if (!employee.Employee.Activo || employee.Employee.NumeroTurno is null)
                 throw new DomainException(422, "SHIFT_NOT_ASSIGNED", "No tienes turno mensual vigente asignado.");
             var now = SantiagoNow(configuration);
-            var serviceResult = await internalHttp.GetAsync<ServiceListResponse>("INVENTORY", $"/services?activo=true&turno={employee.Employee.NumeroTurno}&perfilCodigo={Uri.EscapeDataString(employee.Employee.PerfilCodigo)}", user, context.TraceIdentifier, ct);
+            var serviceResult = await internalHttp.GetAsync<ServiceListResponse>("INVENTORY", $"/services?activo=true&turno={employee.Employee.NumeroTurno}&perfilCodigo={Uri.EscapeDataString(employee.Employee.PerfilCodigo)}", user, correlationId, ct);
             var services = serviceResult.Services;
             var active = services.SelectMany(s => s.Horarios.Where(w => w.NumeroTurno == employee.Employee.NumeroTurno)
                     .Select(w => (Service: s, Window: w)))
@@ -104,13 +105,14 @@ public static class OrdersModule
             RequestContext.RequireRole(context, "ADMINISTRADOR");
             if (body.MotivoAdicional.Trim().Length is < 4 or > 255 || body.TipoVale is not ("ADICIONAL_REUNION" or "VISITA_NO_PERSONALIZADO"))
                 throw new DomainException(400, "VALIDATION_ERROR", "Tipo de vale o motivo inválido.");
-            var services = await internalHttp.GetAsync<ServiceListResponse>("INVENTORY", "/services?activo=true", user, context.TraceIdentifier, ct);
+            var correlationId = InternalSecurity.CorrelationId(context);
+            var services = await internalHttp.GetAsync<ServiceListResponse>("INVENTORY", "/services?activo=true", user, correlationId, ct);
             var service = services.Services.FirstOrDefault(s => s.Codigo == body.ServicioCodigo)
                 ?? throw new DomainException(404, "SERVICE_NOT_FOUND", "Servicio de alimentación no encontrado.");
             EmployeeDto? beneficiaryEmployee = null;
             if (body.TipoVale == "ADICIONAL_REUNION" && !string.IsNullOrWhiteSpace(body.FuncionarioCodigo))
             {
-                var employees = await internalHttp.GetAsync<EmployeeListResponse>("CLIENTS", "/employees", user, context.TraceIdentifier, ct);
+                var employees = await internalHttp.GetAsync<EmployeeListResponse>("CLIENTS", "/employees", user, correlationId, ct);
                 beneficiaryEmployee = employees.Employees.FirstOrDefault(e => e.CodigoFuncionario == body.FuncionarioCodigo);
             }
             if (body.TipoVale == "ADICIONAL_REUNION" && beneficiaryEmployee is null)
@@ -153,13 +155,14 @@ public static class OrdersModule
             var voucher = await FindVoucher(db, "VOUCHER_NUMBER=:voucher_number", c => OracleStore.AddText(c, "voucher_number", numeroVale.ToUpperInvariant()), ct)
                 ?? throw new DomainException(404, "VOUCHER_NOT_FOUND", "Vale no encontrado.");
             if (voucher.Estado != "IMPRESO") throw new DomainException(409, "VALE_YA_CANJEADO", "Solo se pueden canjear vales impresos vigentes.");
-            var quote = await internalHttp.PostAsync<QuoteDto>("INVENTORY", "/internal/products/quote", new QuoteRequest(body.Items), user, context.TraceIdentifier, ct);
+            var correlationId = InternalSecurity.CorrelationId(context);
+            var quote = await internalHttp.PostAsync<QuoteDto>("INVENTORY", "/internal/products/quote", new QuoteRequest(body.Items), user, correlationId, ct);
             var cover = Math.Min(voucher.ValorClp, quote.TotalConsumoClp);
             var favor = Math.Max(0, voucher.ValorClp - quote.TotalConsumoClp);
             var difference = Math.Max(0, quote.TotalConsumoClp - voucher.ValorClp);
             var payment = await internalHttp.PostAsync<PaymentResponse>("PAYMENTS", "/transactions/settle", new SettleRequest(
                 $"VOUCHER:{voucher.Id}", voucher.Id, voucher.NumeroVale, voucher.FuncionarioId ?? "VISITA", user.UserId,
-                body.CasinoCodigo, voucher.ValorClp, quote.TotalConsumoClp, difference == 0 ? "NO_APLICA" : body.MetodoPagoDiferencia), user, context.TraceIdentifier, ct);
+                body.CasinoCodigo, voucher.ValorClp, quote.TotalConsumoClp, difference == 0 ? "NO_APLICA" : body.MetodoPagoDiferencia), user, correlationId, ct);
             var redemptionId = Guid.NewGuid().ToString();
             await db.TransactionAsync(async (connection, transaction, token) =>
             {
