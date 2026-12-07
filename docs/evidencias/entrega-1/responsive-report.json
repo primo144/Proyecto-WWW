@@ -1,7 +1,7 @@
 {
-  "generatedAt": "2026-11-30T00:57:26.678Z",
+  "generatedAt": "2026-12-07T14:08:44.896Z",
   "browser": "chrome.exe",
-  "browserVersion": "158.0.8127.37",
+  "browserVersion": "158.0.8127.108",
   "method": "Automated browser run with emulated viewport sizes; not physical-device testing.",
   "total": 4,
   "passed": 4,
@@ -34,8 +34,8 @@
       "result": "PASSED",
       "horizontalOverflow": false,
       "catalogCards": 2,
-      "queryDurationMs": 860,
-      "issueDurationMs": 335,
+      "queryDurationMs": 900,
+      "issueDurationMs": 369,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",
@@ -53,13 +53,13 @@
       "result": "PASSED",
       "horizontalOverflow": false,
       "catalogCards": 2,
-      "queryDurationMs": 875,
-      "issueDurationMs": 348,
+      "queryDurationMs": 898,
+      "issueDurationMs": 368,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",
         "emisión 201",
-        "servicio asignado fuera de ventana deshabilitado"
+        "servicio del turno fuera de ventana bloqueado en UI"
       ],
       "screenshot": "viewport-768x1024.png"
     },
@@ -69,8 +69,8 @@
       "result": "PASSED",
       "horizontalOverflow": false,
       "catalogCards": 2,
-      "queryDurationMs": 872,
-      "issueDurationMs": 316,
+      "queryDurationMs": 901,
+      "issueDurationMs": 353,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",
@@ -85,8 +85,8 @@
       "result": "PASSED",
       "horizontalOverflow": false,
       "catalogCards": 2,
-      "queryDurationMs": 890,
-      "issueDurationMs": 334,
+      "queryDurationMs": 916,
+      "issueDurationMs": 392,
       "voucherReceiptRendered": true,
       "scenarios": [
         "consulta normal",

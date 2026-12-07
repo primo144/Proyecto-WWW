@@ -12,6 +12,13 @@ const correlationStatus = document.querySelector('#correlation-id');
 
 let employee = null;
 let lastVoucher = null;
+const serviceVisuals = {
+  DESAYUNO: { icon: '☀', category: 'breakfast' },
+  ALMUERZO: { icon: '◉', category: 'lunch' },
+  ONCE: { icon: '☕', category: 'tea' },
+  CENA1: { icon: '☾', category: 'dinner' },
+  CENA2: { icon: '☾', category: 'dinner' }
+};
 
 function makeCorrelationId() {
   return typeof crypto.randomUUID === 'function' ? crypto.randomUUID() : `demo-${Date.now()}`;
@@ -91,17 +98,21 @@ function renderServices(services) {
   }
 
   const columns = services.map((service) => {
+    const visual = serviceVisuals[service.codigo] || { icon: '•', category: 'other' };
     const button = element('button', {
       className: 'btn btn-sm btn-outline-primary',
       text: service.disponibleAhora ? 'Emitir este vale' : 'Fuera de horario',
       attributes: { type: 'button', ...(service.disponibleAhora ? {} : { disabled: 'disabled' }) }
     });
     if (service.disponibleAhora) button.addEventListener('click', () => issueVoucher(service, button));
-    return element('div', { className: 'col-12 col-md-6 col-xl-4 service-column' }, [
-      element('article', { className: `service-card${service.disponibleAhora ? ' is-active' : ''}` }, [
+    return element('div', { className: 'col-12 col-sm-6 service-column' }, [
+      element('article', { className: `service-card service-${visual.category}${service.disponibleAhora ? ' is-active' : ''}` }, [
         element('div', {}, [
           element('div', { className: 'service-top' }, [
-            element('h3', { className: 'service-title', text: service.nombre }),
+            element('h3', { className: 'service-title' }, [
+              element('span', { className: 'service-icon', text: visual.icon, attributes: { 'aria-hidden': 'true' } }),
+              element('span', { text: service.nombre })
+            ]),
             element('span', { className: `availability${service.disponibleAhora ? '' : ' is-later'}`, text: service.disponibleAhora ? 'EN HORARIO' : 'FUERA DE HORARIO' })
           ]),
           element('span', { className: 'service-code', text: service.codigo }),
@@ -160,6 +171,7 @@ form.addEventListener('submit', async (event) => {
   event.preventDefault();
   if (!form.reportValidity()) return;
   employee = null;
+  document.body.classList.remove('night-shift');
   servicesSection.hidden = true;
   receiptContent.replaceChildren(element('span', { className: 'placeholder-icon', text: '▤', attributes: { 'aria-hidden': 'true' } }), element('p', { text: 'Tu comprobante aparecerá aquí después de emitir el vale.' }));
   receiptContent.className = 'receipt-placeholder';
@@ -168,6 +180,7 @@ form.addEventListener('submit', async (event) => {
   try {
     const payload = await callApi('/api/demo/session', { method: 'POST', body: JSON.stringify({ codigoFuncionario: codeInput.value }) });
     employee = payload.user;
+    document.body.classList.toggle('night-shift', Number(employee.turno) === 3);
     feedback.replaceChildren(element('div', { className: 'alert alert-success', text: `Sesión de demostración iniciada como ${employee.codigoFuncionario} · ${employee.perfil}.`, attributes: { role: 'status' } }));
     const result = await callApi(`/api/demo/services?scenario=${encodeURIComponent(scenarioSelect.value)}&codigoFuncionario=${encodeURIComponent(employee.codigoFuncionario)}`);
     renderServices(result.services);
@@ -185,6 +198,8 @@ scenarioSelect.addEventListener('change', () => {
 printButton.addEventListener('click', () => { if (lastVoucher) window.print(); });
 
 callApi('/api/demo/health').catch(() => {
-  document.querySelector('.api-status').textContent = 'API simulada sin conexión';
-  document.querySelector('.status-dot').style.background = '#e46a6a';
+  const statusLabel = document.querySelector('.api-status-text');
+  const statusDot = document.querySelector('.status-dot');
+  if (statusLabel) statusLabel.textContent = 'API simulada sin conexión';
+  if (statusDot) statusDot.style.background = 'var(--danger)';
 });
