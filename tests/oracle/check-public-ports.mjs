@@ -28,3 +28,25 @@ for (const [service] of privateServices) {
 }
 
 console.log(`PASS: ${privateServices.length} Oracle/backend/GraphQL ports are not published to the host.`);
+
+const { stdout: gatewayId } = await execFileAsync('docker', ['compose', 'ps', '-q', 'gateway']);
+if (gatewayId.trim()) {
+  const { stdout: noTokenStatus } = await execFileAsync('docker', [
+    'compose', 'exec', '-T', 'gateway',
+    'curl', '-sS', '-o', '/dev/null', '-w', '%{http_code}',
+    'http://orders-service:4004/vouchers/my'
+  ]);
+  assert.equal(noTokenStatus.trim(), '401', `Direct call to orders-service without x-internal-service-token must return 401 (got ${noTokenStatus.trim()})`);
+
+  const { stdout: badTokenStatus } = await execFileAsync('docker', [
+    'compose', 'exec', '-T', 'gateway',
+    'curl', '-sS', '-o', '/dev/null', '-w', '%{http_code}',
+    '-H', 'x-internal-service-token: forged-invalid-token',
+    'http://orders-service:4004/vouchers/my'
+  ]);
+  assert.equal(badTokenStatus.trim(), '401', `Direct call to orders-service with forged token must return 401 (got ${badTokenStatus.trim()})`);
+
+  console.log('PASS: direct internal requests without valid x-internal-service-token are rejected with HTTP 401.');
+} else {
+  console.log('INFO: gateway container is not running; skipped live internal-token rejection probe.');
+}

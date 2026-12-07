@@ -1,12 +1,12 @@
 {
-  "generatedAt": "2026-11-30T00:18:47.729Z",
+  "generatedAt": "2026-12-07T15:53:28.264Z",
   "browser": "chrome.exe",
-  "browserVersion": "158.0.8127.37",
+  "browserVersion": "158.0.8127.108",
   "viewport": "1440x900 (emulated, headless)",
   "result": "PASSED",
   "fixture": {
-    "voucherNumber": "VAL-20261129-98BBE3",
-    "surplusVoucherNumber": "VAL-20261129-84F8C1",
+    "voucherNumber": "VAL-20261207-760998",
+    "surplusVoucherNumber": "VAL-20261207-3F5C3D",
     "issuedAs": "ADICIONAL_REUNION",
     "testAccounts": [
       "EMP001",
