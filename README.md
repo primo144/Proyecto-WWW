@@ -27,7 +27,7 @@ La decisión principal equilibra rapidez de uso con la prevención de vales inv�
 
 ## Diseño previo
 
-**Herramienta de diseño previa (similar a Figma):** wireframe HTML navegable creado para este proyecto, disponible en [`docs/prototipos/entrega-1.html`](docs/prototipos/entrega-1.html). Se utiliza como alternativa local para representar el flujo, la jerarquía y las vistas de móvil (375 px), tablet (768 px) y escritorio (1440 px) antes de la implementación funcional. El artefacto entregado es este HTML; no se usó ni se incluye un enlace a un archivo externo de Figma.
+**Herramienta de diseño previa (similar a Figma):** wireframe HTML navegable creado para este proyecto, disponible en [`docs/prototipos/entrega-1.html`](docs/prototipos/entrega-1.html). Permite navegar los 3 pasos del flujo, previsualizar los estados operacionales (normal, carga, vacío, error `503`, fuera de horario y tema nocturno de turno 3) y filtrar las vistas de móvil (`375 px`), tablet (`768 px`) y escritorio (`1440 px`) antes de la implementación funcional. El artefacto entregado es este HTML; no se usó ni se incluye un enlace a un archivo externo de Figma.
 
 ## Prototipo e implementación
 
@@ -38,11 +38,23 @@ La decisión principal equilibra rapidez de uso con la prevención de vales inv�
 
 La interfaz usa Bootstrap 5.3 y CSS propio:
 
-- **Grid System:** grilla de 12 columnas; las regiones principales pasan de apiladas a dos columnas y las tarjetas se redistribuyen según el ancho.
+- **Grid System:** grilla de 12 columnas; las regiones principales pasan de apiladas (`col-12`) a dos columnas (`col-lg-7` + `col-lg-5` desde `992 px`) y las tarjetas se redistribuyen en 2 columnas simétricas (`col-12 col-sm-6` desde `576 px`).
 - **Box Model:** `box-sizing: border-box`, padding, bordes y límites de ancho para controlar dimensiones y evitar desbordes.
-- **Flexbox:** alinea cabecera, formularios, tarjetas y acciones; algunos grupos se apilan en móvil.
-- **JavaScript DOM:** consulta nodos, crea y actualiza tarjetas, estados y comprobantes durante la ejecución. El contenido principal se genera a partir de las respuestas del servicio simulado.
+- **Flexbox:** alinea cabecera, formularios, tarjetas y acciones; algunos grupos se apilan en móvil (`@media max-width: 575.98px`).
+- **JavaScript DOM:** consulta nodos, crea y actualiza tarjetas, estados y comprobantes durante la ejecución sin `innerHTML`. El contenido principal se genera a partir de las respuestas del servicio simulado.
 - **Sistema visual:** papel cálido, tinta carbón y verde imprenta; los controles llevan bordes reforzados, éxito/error tienen icono y texto, y cada servicio suma icono y franja propia. El turno 3 activa un tema oscuro para uso nocturno.
+
+### Conversión a grilla de 12 columnas (`c = 12 × w / W`) y coherencia con el diseño previo
+
+Sobre un contenedor útil `container-xl` (`W ≈ 1320 px` en escritorio de `1440 px`, considerando gutters `g-4` / `g-3` de Bootstrap 5.3):
+
+| Región / componente | Proporción (`w / W`) | Columnas (`12 × w / W`) | Clases Bootstrap | Comportamiento por breakpoint |
+| --- | :---: | :---: | --- | --- |
+| Zona consulta + catálogo | `58,3 %` | **7 cols** | `col-12 col-lg-7` | `12/12` en `< 992 px`; `7/12` desde `992 px` |
+| Zona comprobante imprimible | `41,7 %` | **5 cols** | `col-12 col-lg-5` | `12/12` debajo en `< 992 px`; `5/12` lateral desde `992 px` |
+| Tarjetas de servicios (2 por turno) | `50,0 %` | **6 cols** | `col-12 col-sm-6` | `12/12` (1 por fila) en `< 576 px`; `6/12` (2 simétricas) desde `576 px` |
+
+El prototipo funcional agrega únicamente controles técnicos necesarios para evaluación que no alteran la jerarquía del diseño previo: el selector **Escenario de demostración** (para disparar catálogo vacío y error `503` sin tocar código), la nota **Entorno académico** (volatilidad en memoria), la franja **Decisiones de diseño** y el indicador **`CID`** (`X-Correlation-ID`) en el pie.
 
 ## Servicios simulados y estados
 

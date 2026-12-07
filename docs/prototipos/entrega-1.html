@@ -3,51 +3,291 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Diseño de interfaz · Caso 18</title>
+  <title>Diseño previo navegable · Caso 18</title>
   <style>
-    :root { font-family: Inter, system-ui, sans-serif; color: #292c28; background: #f4f0e8; }
+    :root {
+      font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+      color: #292c28;
+      background: #f4f0e8;
+      --ink: #292c28;
+      --muted: #686a61;
+      --green: #36574a;
+      --green-soft: #e4ebe5;
+      --gold: #d9b45b;
+      --terracotta: #9a4a33;
+      --paper: #fffcf6;
+      --paper-alt: #f7f3ea;
+      --line: #d8d0c2;
+      --border-strong: #8f8676;
+    }
     * { box-sizing: border-box; }
-    body { max-width: 1120px; margin: 0 auto; padding: 28px 18px 48px; }
-    h1 { margin-bottom: .3rem; color: #36574a; }
-    .sub { margin-top: 0; color: #686a61; }
-    .flow { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0 32px; }
-    .flow span { padding: 8px 12px; border-radius: 999px; background: #e4ebe5; font-weight: 650; }
+    body { max-width: 1180px; margin: 0 auto; padding: 28px 18px 48px; line-height: 1.5; }
+    a { color: var(--green); font-weight: 600; }
+    h1 { margin: .35rem 0 .3rem; color: var(--green); }
+    .sub { margin-top: 0; color: var(--muted); }
+    .topbar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: .75rem; margin-bottom: .5rem; }
+    .toolbar { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; margin: 18px 0 24px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--paper); }
+    .control-group { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .control-label { font-size: .76rem; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-right: 4px; }
+    .pill-btn { padding: 7px 12px; border: 1px solid var(--border-strong); border-radius: 999px; background: var(--paper-alt); color: var(--ink); font: 600 .83rem inherit; cursor: pointer; transition: background .15s, border-color .15s, color .15s; }
+    .pill-btn:hover { border-color: var(--green); }
+    .pill-btn[aria-pressed="true"] { background: var(--green); border-color: var(--green); color: var(--paper); }
     .frames { display: grid; grid-template-columns: minmax(0, 1fr); gap: 20px; }
-    .frame { padding: 18px; border: 1px solid #d8d0c2; border-radius: 16px; background: #fffcf6; box-shadow: 0 8px 24px #292c2814; }
-    .frame header { display: flex; align-items: center; justify-content: space-between; padding: 12px; color: #fffcf6; background: #36574a; border-radius: 10px; }
+    .frame { padding: 18px; border: 1px solid var(--line); border-radius: 16px; background: var(--paper); box-shadow: 0 8px 24px #292c2814; }
+    .frame[hidden] { display: none; }
+    .frame.is-night { background: #1e211d; border-color: #3a4038; color: #f4f0e8; }
+    .frame.is-night .block { background: #262b25; border-color: #4f584c; color: #f4f0e8; }
+    .frame.is-night .block small { color: #c7cdc2; }
+    .frame.is-night .scenario-strip { background: #262b25; border-color: #4f584c; color: #c7cdc2; }
+    .frame.is-night .service { background: #2c322b; }
+    .frame.is-night .receipt { background: #232722; }
+    .frame header { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px; color: var(--paper); background: var(--green); border-bottom: 3px solid var(--gold); border-radius: 10px; }
     .frame header strong { font-size: .9rem; }
-    .badge { padding: 4px 9px; border-radius: 99px; color: #292c28; background: #d9b45b; font-size: .7rem; }
+    .badge { padding: 4px 9px; border-radius: 999px; color: var(--ink); background: var(--gold); font-size: .7rem; font-weight: 800; }
+    .scenario-strip { margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 9px; background: var(--green-soft); font-size: .76rem; color: var(--muted); display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
     .frame-body { display: grid; grid-template-columns: 1fr; gap: 12px; padding-top: 12px; }
-    .block { min-height: 48px; padding: 12px; border: 1px solid #8f8676; border-radius: 9px; background: #f7f3ea; }
-    .block h2 { margin: 0 0 8px; font-size: .95rem; }
-    .block small { color: #686a61; }
-    .services { display: grid; grid-template-columns: 1fr; gap: 8px; }
-    .service { min-height: 68px; border-left-width: 5px; background: #f8faf5; }
+    .block { min-height: 48px; padding: 12px; border: 1px solid var(--border-strong); border-radius: 9px; background: var(--paper-alt); }
+    .block.is-current { border-color: var(--green); box-shadow: 0 0 0 2px rgb(54 87 74 / 18%); }
+    .block h2 { margin: 0 0 6px; font-size: .95rem; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .step-tag { font-size: .68rem; padding: 2px 7px; border-radius: 999px; background: var(--green-soft); color: var(--green); font-weight: 800; }
+    .block small { color: var(--muted); display: block; }
+    .services { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 8px; }
+    .service { min-height: 78px; border-left-width: 5px; background: #f8faf5; }
     .service.breakfast { border-left-color: #d9b45b; }
     .service.lunch { border-left-color: #3f7154; }
     .service.tea { border-left-color: #9a4a33; }
     .service.dinner { border-left-color: #292c28; }
-    .service b, .service small { display: block; }
-    .service-icon { margin-right: .35rem; font-size: 1.15rem; }
-    .receipt { border-style: dashed; background: #fffcf6; }
-    .action { display: inline-block; margin-top: 8px; padding: 8px 12px; border-radius: 7px; color: #fffcf6; background: #36574a; }
-    .design-note { margin-top: 28px; padding: 16px; border-left: 4px solid #9a4a33; background: #f3e5df; }
-    .night-swatch { display: inline-block; margin-left: .5rem; padding: 4px 8px; border-radius: 6px; color: #f4f0e8; background: #1e211d; }
-    @media (min-width: 576px) { body { padding-inline: 28px; } .services { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-    @media (min-width: 992px) { .frames { grid-template-columns: 1fr 1fr; } .frame.desktop { grid-column: 1 / -1; } .frame.desktop .frame-body { grid-template-columns: 7fr 5fr; } .frame.desktop .services { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-    @media print { body { background: white; } .frame { box-shadow: none; break-inside: avoid; } }
+    .service b { display: block; font-size: .88rem; }
+    .service-icon { margin-right: .35rem; font-size: 1.05rem; }
+    .state-banner { margin-top: 8px; padding: 8px 10px; border-radius: 8px; font-size: .8rem; font-weight: 600; }
+    .state-info { background: #e4ebe5; color: #294439; border: 1px solid #b5c7ba; }
+    .state-empty { background: var(--paper); color: var(--muted); border: 1px dashed var(--border-strong); }
+    .state-error { background: #f3e5df; color: #7c2d19; border: 1px solid #d7a698; }
+    .state-ok { background: #e4ebe5; color: #26513c; border: 1px solid #9ab9a6; }
+    .receipt { border-style: dashed; background: var(--paper); }
+    .action { display: inline-block; margin-top: 8px; padding: 6px 11px; border: 0; border-radius: 7px; color: var(--paper); background: var(--green); font: 600 .8rem inherit; cursor: pointer; }
+    .action.secondary { background: transparent; color: inherit; border: 1px solid var(--green); }
+    .action:disabled { opacity: .55; cursor: not-allowed; }
+    .design-note { margin-top: 24px; padding: 16px; border-left: 4px solid var(--terracotta); border-radius: 0 10px 10px 0; background: #f3e5df; font-size: .88rem; }
+    .design-note ul { margin: 8px 0 0; padding-left: 18px; }
+    .night-swatch { display: inline-block; margin-left: .4rem; padding: 3px 8px; border-radius: 6px; color: #f4f0e8; background: #1e211d; font-size: .78rem; }
+    @media (min-width: 576px) {
+      body { padding-inline: 28px; }
+      .services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (min-width: 992px) {
+      .frames { grid-template-columns: 1fr 1fr; }
+      .frame.desktop { grid-column: 1 / -1; }
+      .frame.desktop .frame-body { grid-template-columns: 7fr 5fr; align-items: start; }
+      .frame.desktop .services { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media print {
+      body { background: white; }
+      .toolbar, .topbar { display: none; }
+      .frame { box-shadow: none; break-inside: avoid; }
+    }
   </style>
 </head>
 <body>
-  <p><a href="../../frontend/prototipo-eval1.html">Abrir el prototipo funcional →</a></p>
-  <h1>Emisión de vales · propuesta de interfaz</h1>
-    <p class="sub">Caso 18 · actor: funcionario de planta · prioridad: identificar rápidamente los servicios de su turno y obtener un comprobante legible.</p>
-  <nav class="flow" aria-label="Flujo previsto"><span>1. Identificación</span><span>→</span><span>2. Servicios del turno</span><span>→</span><span>3. Comprobante</span></nav>
+  <div class="topbar">
+    <a href="../../frontend/prototipo-eval1.html">Abrir el prototipo funcional →</a>
+    <small class="sub">Para probar la API simulada ejecuta <code>npm run prototype</code> y abre <code>http://localhost:8081/prototipo-eval1.html</code>.</small>
+  </div>
+
+  <h1>Emisión de vales · propuesta de interfaz navegable</h1>
+  <p class="sub">Caso 18 · actor: funcionario de planta · prioridad: identificar rápidamente los servicios de su turno y obtener un comprobante legible.</p>
+
+  <section class="toolbar" aria-label="Controles de navegación del diseño previo">
+    <div class="control-group" role="group" aria-label="Navegar pasos del flujo">
+      <span class="control-label">Flujo</span>
+      <button class="pill-btn" type="button" data-step="1" aria-pressed="true">1. Identificación</button>
+      <button class="pill-btn" type="button" data-step="2" aria-pressed="false">2. Servicios del turno</button>
+      <button class="pill-btn" type="button" data-step="3" aria-pressed="false">3. Comprobante</button>
+    </div>
+    <div class="control-group" role="group" aria-label="Estados operacionales">
+      <span class="control-label">Estado</span>
+      <button class="pill-btn" type="button" data-state="normal" aria-pressed="true">Turno 1</button>
+      <button class="pill-btn" type="button" data-state="window" aria-pressed="false">Turno 2 (Fuera horario)</button>
+      <button class="pill-btn" type="button" data-state="night" aria-pressed="false">Turno 3 (Nocturno)</button>
+      <button class="pill-btn" type="button" data-state="loading" aria-pressed="false">Carga</button>
+      <button class="pill-btn" type="button" data-state="empty" aria-pressed="false">Vacío</button>
+      <button class="pill-btn" type="button" data-state="error" aria-pressed="false">Error 503</button>
+    </div>
+    <div class="control-group" role="group" aria-label="Filtrar viewport">
+      <span class="control-label">Vista</span>
+      <button class="pill-btn" type="button" data-view="all" aria-pressed="true">Todas</button>
+      <button class="pill-btn" type="button" data-view="mobile" aria-pressed="false">Móvil 375 px</button>
+      <button class="pill-btn" type="button" data-view="tablet" aria-pressed="false">Tablet 768 px</button>
+      <button class="pill-btn" type="button" data-view="desktop" aria-pressed="false">Escritorio 1440 px</button>
+    </div>
+  </section>
+
   <main class="frames">
-    <section class="frame" aria-label="Frame móvil"><header><strong>LI · Emisión de vales</strong><span class="badge">MÓVIL · 375 px</span></header><div class="frame-body"><div class="block"><h2>Identificación</h2><small>Código funcionario · botón ancho completo</small><span class="action">Consultar servicios</span></div><div class="block"><h2>Servicios del turno</h2><div class="services"><div class="block service lunch"><b><span class="service-icon" aria-hidden="true">◉</span>Almuerzo</b><small>Valor según perfil · horario informado</small></div><div class="block service breakfast"><b><span class="service-icon" aria-hidden="true">☀</span>Desayuno</b><small>Valor según perfil · horario informado</small></div></div></div><div class="block receipt"><h2>Vale emitido</h2><small>Folio · servicio · valor · horario</small></div></div></section>
-    <section class="frame" aria-label="Frame tablet"><header><strong>LI · Emisión de vales</strong><span class="badge">TABLET · 768 px</span></header><div class="frame-body"><div class="block"><h2>Identificación</h2><small>Código y acción en una fila · contenido con márgenes amplios</small></div><div class="block"><h2>Servicios del turno</h2><div class="services"><div class="block service lunch"><b><span class="service-icon" aria-hidden="true">◉</span>Almuerzo</b><small>Valor según perfil · horario informado</small></div><div class="block service breakfast"><b><span class="service-icon" aria-hidden="true">☀</span>Desayuno</b><small>Valor según perfil · horario informado</small></div></div></div><div class="block receipt"><h2>Comprobante imprimible</h2><small>Folio y datos operacionales · panel bajo el catálogo</small></div></div></section>
-    <section class="frame desktop" aria-label="Frame escritorio"><header><strong>Libros Impresos · Sistema de alimentación</strong><span class="badge">ESCRITORIO · 1440 px</span></header><div class="frame-body"><div class="block"><h2>Identificación → Servicios asignados al turno</h2><div class="services"><div class="block service breakfast"><b><span class="service-icon" aria-hidden="true">☀</span>Desayuno</b><small>Valor de demostración según perfil</small></div><div class="block service lunch"><b><span class="service-icon" aria-hidden="true">◉</span>Almuerzo</b><small>Valor de demostración según perfil</small></div></div></div><div class="block receipt"><h2>Comprobante</h2><small>Vale térmico centrado · acción de impresión</small><span class="action">Imprimir</span></div></div></section>
+    <section class="frame" data-viewport="mobile" aria-label="Frame móvil">
+      <header><strong>LI · Emisión de vales</strong><span class="badge">MÓVIL · 375 px (12/12)</span></header>
+      <div class="scenario-strip"><span>Escenario de demostración</span><strong>Apilado vertical</strong></div>
+      <div class="frame-body" data-frame-body="mobile"></div>
+    </section>
+
+    <section class="frame" data-viewport="tablet" aria-label="Frame tablet">
+      <header><strong>LI · Emisión de vales</strong><span class="badge">TABLET · 768 px (12/12 · 2 cols)</span></header>
+      <div class="scenario-strip"><span>Escenario de demostración</span><strong>Controles en fila</strong></div>
+      <div class="frame-body" data-frame-body="tablet"></div>
+    </section>
+
+    <section class="frame desktop" data-viewport="desktop" aria-label="Frame escritorio">
+      <header><strong>Libros Impresos · Sistema de alimentación</strong><span class="badge">ESCRITORIO · 1440 px (7/12 + 5/12)</span></header>
+      <div class="scenario-strip"><span>Escenario de demostración (Normal / Vacío / Error 503)</span><strong>API simulada · Inicio del prototipo</strong></div>
+      <div class="frame-body" data-frame-body="desktop"></div>
+    </section>
   </main>
-  <aside class="design-note"><strong>Decisiones y supuestos:</strong> el grid resuelve las regiones; Flexbox alinea controles dentro de cada componente. En móvil se priorizan la identificación y la acción principal, y el comprobante ocupa el ancho disponible. Iconos y franjas distinguen desayuno, almuerzo, once y cenas además del color. Para el turno 3 se aplica tema nocturno <span class="night-swatch">Fondo #1E211D · texto #F4F0E8</span>. Los servicios se filtran por turno y el valor se entrega según perfil. Identidades, turnos, tarifas y disponibilidad son datos ficticios del demo; los números reales deben definirse con la empresa. El catálogo proviene de un servicio consultable y el comprobante se genera después de su respuesta.</aside>
+
+  <aside class="design-note">
+    <strong>Decisiones y supuestos:</strong>
+    <ul>
+      <li><strong>Grid y Flexbox:</strong> el grid de 12 columnas resuelve las regiones (<code>7/12 + 5/12</code> desde <code>992 px</code> y <code>6/12 + 6/12</code> en tarjetas desde <code>576 px</code>); Flexbox alinea controles dentro de cada componente y apila controles en <code>&lt;576 px</code>.</li>
+      <li><strong>Sistema visual accesible:</strong> papel cálido, tinta carbón y verde imprenta; iconos y franjas laterales distinguen desayuno (☀), almuerzo (◉), once (☕) y cenas (☾) además del color. Para el turno 3 se aplica tema nocturno <span class="night-swatch">Fondo #1E211D · texto #F4F0E8</span>.</li>
+      <li><strong>Datos y estados simulados:</strong> navega los 3 pasos y estados arriba; identidades, turnos, tarifas y disponibilidad son datos ficticios del demo servidos por <code>server.mjs</code>.</li>
+    </ul>
+  </aside>
+
+  <script>
+    let currentStep = 1;
+    let currentState = 'normal';
+    let currentView = 'all';
+
+    function makeNode(tag, { className, text, attrs = {} } = {}, children = []) {
+      const node = document.createElement(tag);
+      if (className) node.className = className;
+      if (text !== undefined) node.textContent = text;
+      for (const [k, v] of Object.entries(attrs)) node.setAttribute(k, v);
+      for (const child of children) node.appendChild(child);
+      return node;
+    }
+
+    function renderFrame(viewport) {
+      const isMobile = viewport === 'mobile';
+      const isDesktop = viewport === 'desktop';
+
+      const step1Btn = makeNode('button', { className: 'action', text: 'Consultar servicios →', attrs: { type: 'button' } });
+      step1Btn.addEventListener('click', () => setStep(2));
+
+      const step1Feedback = [];
+      if (currentState === 'loading') {
+        step1Feedback.push(makeNode('div', { className: 'state-banner state-info', text: 'Estado carga: verificando identificador y consultando servicios…' }));
+      } else if (currentState === 'error') {
+        const retry = makeNode('button', { className: 'action secondary', text: 'Reintentar consulta', attrs: { type: 'button' } });
+        retry.addEventListener('click', () => setState('normal'));
+        step1Feedback.push(makeNode('div', { className: 'state-banner state-error', text: 'Error 503: no pudimos consultar los servicios.' }, [makeNode('br'), retry]));
+      } else if (currentStep >= 2) {
+        const sessionMsg = currentState === 'window'
+          ? 'Sesión demo: EMP002 · Administrativo (Turno 2).'
+          : currentState === 'night'
+            ? 'Sesión demo: EMP003 · Jefe (Turno 3 · tema nocturno).'
+            : 'Sesión demo: EMP001 · Obrero (Turno 1).';
+        step1Feedback.push(makeNode('div', { className: 'state-banner state-ok', text: sessionMsg }));
+      }
+
+      const step1Block = makeNode('div', { className: `block${currentStep === 1 ? ' is-current' : ''}` }, [
+        makeNode('h2', {}, [document.createTextNode('Identificación'), makeNode('span', { className: 'step-tag', text: 'PASO 1' })]),
+        makeNode('small', { text: isMobile ? 'Código funcionario (EMP001/EMP002/EMP003/SEC001) · botón ancho completo' : 'Código funcionario y acción alineados en una fila (Flexbox)' }),
+        step1Btn,
+        ...step1Feedback
+      ]);
+
+      const servicesChildren = [
+        makeNode('h2', {}, [document.createTextNode('Servicios del turno'), makeNode('span', { className: 'step-tag', text: 'PASO 2' })])
+      ];
+
+      if (currentState === 'empty') {
+        servicesChildren.push(makeNode('div', { className: 'state-banner state-empty', text: 'No hay servicios disponibles en este escenario. Cambia la respuesta simulada y vuelve a consultar.' }));
+      } else if (currentState === 'error') {
+        servicesChildren.push(makeNode('small', { text: 'Catálogo oculto ante error 503; el código ingresado se conserva para reintentar.' }));
+      } else if (currentState === 'loading') {
+        servicesChildren.push(makeNode('small', { text: 'Esperando respuesta simulada de GET /api/demo/services (240 ms).' }));
+      } else {
+        const cardsData = currentState === 'window'
+          ? [
+              { icon: '☕', cls: 'tea', title: 'Once · $4.800', window: '18:00–20:00 · EN HORARIO', enabled: true },
+              { icon: '☾', cls: 'dinner', title: 'Cena 1 · $7.000', window: '20:00–22:00 · FUERA DE HORARIO', enabled: false }
+            ]
+          : currentState === 'night'
+            ? [
+                { icon: '☾', cls: 'dinner', title: 'Cena 2 · $7.500', window: '00:00–02:00 · EN HORARIO', enabled: true },
+                { icon: '☀', cls: 'breakfast', title: 'Desayuno · $4.200', window: '04:00–08:00 · EN HORARIO', enabled: true }
+              ]
+            : [
+                { icon: '☀', cls: 'breakfast', title: 'Desayuno · $3.500', window: '08:00–10:00 · EN HORARIO', enabled: true },
+                { icon: '◉', cls: 'lunch', title: 'Almuerzo · $6.500', window: '11:30–14:30 · EN HORARIO', enabled: true }
+              ];
+        const cards = cardsData.map((card) => {
+          const btn = makeNode('button', {
+            className: 'action secondary',
+            text: card.enabled ? 'Emitir este vale →' : 'Fuera de horario',
+            attrs: { type: 'button', ...(card.enabled ? {} : { disabled: 'disabled' }) }
+          });
+          if (card.enabled) btn.addEventListener('click', () => setStep(3));
+          return makeNode('div', { className: `block service ${card.cls}` }, [
+            makeNode('b', {}, [makeNode('span', { className: 'service-icon', text: card.icon, attrs: { 'aria-hidden': 'true' } }), document.createTextNode(card.title)]),
+            makeNode('small', { text: card.window }),
+            btn
+          ]);
+        });
+        servicesChildren.push(makeNode('div', { className: 'services' }, cards));
+      }
+
+      const step2Block = makeNode('div', { className: `block${currentStep === 2 ? ' is-current' : ''}` }, servicesChildren);
+
+      const receiptChildren = [
+        makeNode('h2', {}, [document.createTextNode('Comprobante imprimible'), makeNode('span', { className: 'step-tag', text: 'PASO 3' })])
+      ];
+      if (currentStep === 3 && !['empty', 'error', 'loading'].includes(currentState)) {
+        const backBtn = makeNode('button', { className: 'action secondary', text: '← Nuevo intento', attrs: { type: 'button' } });
+        backBtn.addEventListener('click', () => setStep(1));
+        const voucherText = currentState === 'window'
+          ? 'DEMO-2026 · EMP002 · Once · $4.800 (18:00–20:00)'
+          : currentState === 'night'
+            ? 'DEMO-2026 · EMP003 · Cena 2 · $7.500 (00:00–02:00)'
+            : 'DEMO-2026 · EMP001 · Desayuno · $3.500 (08:00–10:00)';
+        receiptChildren.push(
+          makeNode('div', { className: 'state-banner state-ok', text: voucherText }),
+          makeNode('small', { text: 'Vale térmico centrado (max-width: 360px) con acción de impresión (@media print).' }),
+          backBtn
+        );
+      } else {
+        receiptChildren.push(
+          makeNode('small', { text: isDesktop ? 'Panel lateral 5/12 en espera hasta confirmar emisión en el Paso 2.' : 'Panel inferior 12/12 en espera hasta confirmar emisión.' })
+        );
+      }
+      const step3Block = makeNode('div', { className: `block receipt${currentStep === 3 ? ' is-current' : ''}` }, receiptChildren);
+
+      if (isDesktop) {
+        return [makeNode('div', { className: 'frame-body', attrs: { style: 'padding-top:0' } }, [step1Block, step2Block]), step3Block];
+      }
+      return [step1Block, step2Block, step3Block];
+    }
+
+    function sync() {
+      document.querySelectorAll('[data-step]').forEach((b) => b.setAttribute('aria-pressed', String(Number(b.dataset.step) === currentStep)));
+      document.querySelectorAll('[data-state]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.state === currentState)));
+      document.querySelectorAll('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === currentView)));
+
+      document.querySelectorAll('.frame').forEach((frame) => {
+        frame.hidden = currentView !== 'all' && frame.dataset.viewport !== currentView;
+        frame.classList.toggle('is-night', currentState === 'night');
+        const body = frame.querySelector('[data-frame-body]');
+        body.replaceChildren(...renderFrame(frame.dataset.viewport));
+      });
+    }
+
+    function setStep(step) { currentStep = step; sync(); }
+    function setState(state) { currentState = state; sync(); }
+    function setView(view) { currentView = view; sync(); }
+
+    document.querySelectorAll('[data-step]').forEach((b) => b.addEventListener('click', () => setStep(Number(b.dataset.step))));
+    document.querySelectorAll('[data-state]').forEach((b) => b.addEventListener('click', () => setState(b.dataset.state)));
+    document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => setView(b.dataset.view)));
+    sync();
+  </script>
 </body>
 </html>

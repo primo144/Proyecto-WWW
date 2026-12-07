@@ -105,7 +105,7 @@ function renderServices(services) {
       attributes: { type: 'button', ...(service.disponibleAhora ? {} : { disabled: 'disabled' }) }
     });
     if (service.disponibleAhora) button.addEventListener('click', () => issueVoucher(service, button));
-    return element('div', { className: 'col-12 col-md-6 col-xl-4 service-column' }, [
+    return element('div', { className: 'col-12 col-sm-6 service-column' }, [
       element('article', { className: `service-card service-${visual.category}${service.disponibleAhora ? ' is-active' : ''}` }, [
         element('div', {}, [
           element('div', { className: 'service-top' }, [
@@ -198,6 +198,8 @@ scenarioSelect.addEventListener('change', () => {
 printButton.addEventListener('click', () => { if (lastVoucher) window.print(); });
 
 callApi('/api/demo/health').catch(() => {
-  document.querySelector('.api-status').textContent = 'API simulada sin conexión';
-  document.querySelector('.status-dot').style.background = 'var(--danger)';
+  const statusLabel = document.querySelector('.api-status-text');
+  const statusDot = document.querySelector('.status-dot');
+  if (statusLabel) statusLabel.textContent = 'API simulada sin conexión';
+  if (statusDot) statusDot.style.background = 'var(--danger)';
 });
