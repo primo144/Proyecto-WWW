@@ -112,10 +112,13 @@ public static class ClientsModule
         {
             RequestContext.RequireRole(context, "ADMINISTRADOR");
             if (body.NumeroTurno is < 1 or > 3) throw new DomainException(400, "VALIDATION_ERROR", "El número de turno debe ser 1, 2 o 3.");
-            var year = body.Anio ?? DateTime.UtcNow.Year;
-            var month = body.Mes ?? DateTime.UtcNow.Month;
-            var branchCode = body.SucursalCodigo ?? await db.OneAsync("SELECT BASE_BRANCH_CODE FROM CLIENTS_SVC.EMPLOYEES WHERE ID=:id", c => OracleStore.AddText(c, "id", id), r => OracleStore.Text(r, "BASE_BRANCH_CODE"), ct)
-                ?? throw new DomainException(404, "EMPLOYEE_NOT_FOUND", "Funcionario no encontrado.");
+            var localNow = TimeZoneInfo.ConvertTime(DateTimeOffset.UtcNow, TimeZoneInfo.FindSystemTimeZoneById("America/Santiago"));
+            var year = body.Anio ?? localNow.Year;
+            var month = body.Mes ?? localNow.Month;
+            var branchCode = string.IsNullOrWhiteSpace(body.SucursalCodigo)
+                ? await db.OneAsync("SELECT b.CODE BASE_BRANCH_CODE FROM CLIENTS_SVC.EMPLOYEES e JOIN CLIENTS_SVC.BRANCHES b ON b.ID=e.BASE_BRANCH_ID WHERE e.ID=:id", c => OracleStore.AddText(c, "id", id), r => OracleStore.Text(r, "BASE_BRANCH_CODE"), ct)
+                    ?? throw new DomainException(404, "EMPLOYEE_NOT_FOUND", "Funcionario no encontrado.")
+                : body.SucursalCodigo.Trim().ToUpperInvariant();
             var branchId = await db.OneAsync("SELECT ID FROM CLIENTS_SVC.BRANCHES WHERE CODE=:code AND ACTIVE=1", c => OracleStore.AddText(c, "code", branchCode), r => OracleStore.Text(r, "ID"), ct)
                 ?? throw new DomainException(404, "BRANCH_NOT_FOUND", "Sucursal no encontrada.");
             var shiftId = Guid.NewGuid().ToString();

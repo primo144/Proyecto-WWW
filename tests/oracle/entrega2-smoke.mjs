@@ -345,6 +345,16 @@ async function main() {
   const oldRefresh = await call('/api/v1/auth/refresh', { method: 'POST', body: { refreshToken: employee.refreshToken } });
   status(oldRefresh, 401, 'replay of a rotated refresh token');
   observe('P21', 'Refresh token rotation and replay rejection', refreshed, { replayStatus: oldRefresh.status });
+
+  const shiftFallback = await call(`/api/v1/clients/employees/${employeeCreation.data.employee.id}/shift`, {
+    method: 'PUT', token: admin.token, body: { numeroTurno: 2 }
+  });
+  status(shiftFallback, 200, 'monthly shift update defaults to employee base branch');
+  assert.equal(shiftFallback.data.shift.sucursalAsignadaCodigo, 'CENTRAL');
+  observe('P32', 'Clients shift update defaults to base branch when sucursalCodigo is omitted', shiftFallback, {
+    shift: shiftFallback.data.shift.numeroTurno,
+    branch: shiftFallback.data.shift.sucursalAsignadaCodigo
+  });
 }
 
 await mkdir(evidenceDir, { recursive: true });
