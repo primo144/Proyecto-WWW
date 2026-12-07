@@ -86,7 +86,13 @@ Las salidas registran una medición aislada de emisión; **no** constituyen benc
 
 La validación acumulativa desde la SPA y dos ejecuciones independientes se realiza con:
 
+```bash
+# Git Bash / Linux / macOS
+bash tests/oracle/run-entrega3-cycle.sh
+```
+
 ```powershell
+# PowerShell (Windows)
 .\tests\oracle\run-entrega3-cycle.ps1
 ```
 

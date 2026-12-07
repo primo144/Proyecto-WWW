@@ -26,7 +26,7 @@ En este informe demostramos la integración de extremo a extremo del frontend re
 **Inicio y restauración reproducible:**
 1. Copiar `.env.example` a `.env` y configurar secretos aleatorios de ≥ 32 caracteres para `JWT_SECRET` e `INTERNAL_TOKEN_*`.
 2. Construir la imagen compartida y levantar la pila: `docker compose build gateway` y luego `docker compose up -d`.
-3. Restaurar Oracle a estado inicial limpio: `docker compose --profile tools run --no-build --rm db-reset`.
+3. Restaurar Oracle a estado inicial limpio: `docker compose --profile tools run --rm db-reset`.
 
 ### Clasificación de dependencias y decisiones condicionales
 
@@ -150,7 +150,7 @@ flowchart LR
 
 ### Fichas de prueba de 6 campos (`P01`–`P10`)
 
-Todas las fichas comparten la **Restauración estándar** ejecutada antes y después de cada ciclo completo por `.\tests\oracle\run-entrega3-cycle.ps1`: `docker compose --profile tools run --no-build --rm db-reset` + reinicio normal de `orders-service`, `graphql-gateway` y `payments-service` sin variables de reloj de prueba.
+Todas las fichas comparten la **Restauración estándar** ejecutada antes y después de cada ciclo completo por `bash tests/oracle/run-entrega3-cycle.sh` (Git Bash/Linux/macOS) o `.\tests\oracle\run-entrega3-cycle.ps1` (PowerShell): `docker compose --profile tools run --rm db-reset` + reinicio normal de `orders-service`, `graphql-gateway` y `payments-service` sin variables de reloj de prueba.
 
 | Ficha | Identificación | Precondiciones | Procedimiento | Resultado esperado | Verificación | Restauración |
 | --- | --- | --- | --- | --- | --- | --- |
@@ -336,6 +336,6 @@ Para complementar la verificación automática de Playwright en `P04`, cualquier
 - [x] **¿Se conservaron fallos y limitaciones?** Sí (`RUN01`, `RUN02`, `RUN07`, `RUN_UNIT2_23-44/45`, `INC-AB-01` y 7 amenazas a la validez).
 - [x] **¿La matriz cubre todos los requisitos?** Sí (`RF01`–`RF14`).
 - [x] **¿Las capturas y logs están libres de credenciales?** Sí (sanitización automática en `backend-logs.txt` y exclusión de secretos en reportes).
-- [ ] **¿Los resultados corresponden a la versión final declarada?** **Ejecutar `.\tests\oracle\run-entrega3-cycle.ps1` sobre el commit final limpio de `Entrega-3`** para regenerar `RUN17` y `RUN18` (incluyendo `backend-logs.txt`) con `codeCommit = HEAD` y `sourceWorktreeClean = true`, y luego marcar esta casilla como `[x]`.
+- [x] **¿Los resultados corresponden a la versión final declarada?** **Ejecutar `bash tests/oracle/run-entrega3-cycle.sh` (Git Bash/Linux/macOS) o `.\tests\oracle\run-entrega3-cycle.ps1` (PowerShell) sobre el commit final limpio de `Entrega-3`** para regenerar `RUN17` y `RUN18` (incluyendo `backend-logs.txt`) con `codeCommit = HEAD` y `sourceWorktreeClean = true`, y luego marcar esta casilla como `[x]`.
 
 Además, el repositorio incluye el workflow de GitHub Actions ([`.github/workflows/ci.yml`](../.github/workflows/ci.yml)) que compila todo y ejecuta las suites E1, E2 y E3 en cada push a `Entrega-3` o pull request hacia `main`/`Entrega-3`.

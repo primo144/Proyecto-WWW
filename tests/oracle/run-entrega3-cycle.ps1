@@ -102,7 +102,7 @@ Wait-GatewayReady
 try {
   foreach ($run in @('RUN17', 'RUN18')) {
     Write-Host "[Entrega 3] Restoring Oracle before $run"
-    docker compose --profile tools run --no-build --rm db-reset
+    docker compose --profile tools run --rm db-reset
     if (-not $?) { throw "Oracle reset failed before $run." }
 
     $env:DOTNET_ENVIRONMENT = 'Testing'
@@ -128,7 +128,7 @@ finally {
   docker compose up -d --no-build --no-deps orders-service graphql-gateway
   docker compose start payments-service | Out-Null
   try {
-    docker compose --profile tools run --no-build --rm db-reset
+    docker compose --profile tools run --rm db-reset
     if (-not $?) { Write-Warning 'Could not restore the Oracle seed after the browser validation cycle.' }
   }
   catch { Write-Warning 'Could not restore the Oracle seed after the browser validation cycle.' }

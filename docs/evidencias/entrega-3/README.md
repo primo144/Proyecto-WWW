@@ -2,7 +2,7 @@
 
 ## Corridas finales (`RUN17` y `RUN18`)
 
-Las dos corridas finales se ejecutan con `.\tests\oracle\run-entrega3-cycle.ps1`, que antes de cada pasada restaura Oracle (`db-reset`), fija el reloj de prueba a las 21:00 de Santiago, ejecuta la suite completa de navegador (`P01`–`P10`) y guarda un extracto depurado de logs del backend (`backend-logs.txt`) cruzado por `X-Correlation-ID` (sin credenciales ni tokens). Ambas prueban los mismos 10 criterios invirtiendo móvil y escritorio entre emisión y canje:
+Las dos corridas finales se ejecutan con `bash tests/oracle/run-entrega3-cycle.sh` (Git Bash / Linux / macOS) o `.\tests\oracle\run-entrega3-cycle.ps1` (PowerShell), que antes de cada pasada restauran Oracle (`db-reset`), fijan el reloj de prueba a las 21:00 de Santiago, ejecutan la suite completa de navegador (`P01`–`P10`) y guardan un extracto depurado de logs del backend (`backend-logs.txt`) cruzado por `X-Correlation-ID` (sin credenciales ni tokens). Ambas prueban los mismos 10 criterios invirtiendo móvil y escritorio entre emisión y canje:
 
 | Run | Emisión en Tótem | Canje en Caja | Viewports revisados | Reporte y logs sanitizados |
 | --- | --- | --- | --- | --- |
@@ -28,7 +28,7 @@ Las dos corridas finales se ejecutan con `.\tests\oracle\run-entrega3-cycle.ps1`
 
 ## Verificación de integridad y protección de credenciales
 
-- Antes de subir nuevas evidencias tras ejecutar `.\tests\oracle\run-entrega3-cycle.ps1`, verificar que `codeCommit` en `RUN17/summary.json` y `RUN18/summary.json` coincida con `git rev-parse HEAD` y que `sourceWorktreeClean` sea `true`.
+- Antes de subir nuevas evidencias tras ejecutar `bash tests/oracle/run-entrega3-cycle.sh` (o `.\tests\oracle\run-entrega3-cycle.ps1`), verificar que `codeCommit` en `RUN17/summary.json` y `RUN18/summary.json` coincida con `git rev-parse HEAD` y que `sourceWorktreeClean` sea `true`.
 - `backend-logs.txt` aplica sanitización automática sobre cualquier patrón `Bearer ...`, `password`, `token` o `secret`, y el middleware HTTP de `Program.cs` nunca registra encabezados sensibles ni cuerpos de solicitud.
 
 ## Corridas previas de depuración (guardadas para trazabilidad)
