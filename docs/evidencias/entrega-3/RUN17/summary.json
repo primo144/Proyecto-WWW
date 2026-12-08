@@ -1,18 +1,28 @@
 {
   "runId": "RUN17",
-  "generatedAt": "2026-12-07T17:16:48.771Z",
-  "generatedAtSantiago": "2026-12-07 14:16:48 (America/Santiago)",
-  "executor": "Rodrigo Ramirez",
+  "generatedAt": "2026-12-08T17:30:10.425Z",
+  "generatedAtSantiago": "2026-12-08 14:30:10 (America/Santiago)",
+  "executor": "Verificación local del paquete",
   "gitBranch": "Entrega-3",
-  "codeCommit": "acd5ff69509a1a95782fe52b675872488d32c8ef",
+  "codeCommit": "cd19cb29d475840f81de71f5dc039ce1c129d020",
   "sourceWorktreeClean": true,
   "sourceChangedFiles": [],
-  "result": "FAILED",
-  "passed": 4,
-  "failed": 1,
+  "browser": "chrome.exe",
+  "browserVersion": "158.0.8127.108",
+  "platform": "win32 headless browser with emulated viewports (not physical devices)",
+  "issueViewport": {
+    "width": 375,
+    "height": 812
+  },
+  "cashierViewport": {
+    "width": 1440,
+    "height": 900
+  },
+  "passed": 10,
+  "failed": 0,
   "blocked": 0,
-  "notExecuted": 5,
-  "error": "page.reload: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for navigation until \"domcontentloaded\"\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:3000/\"\u001b[22m\n",
+  "notExecuted": 0,
+  "backendLogsFile": "backend-logs.txt",
   "tests": [
     {
       "evidenceId": "E01",
@@ -22,8 +32,8 @@
       "httpHealth": 200,
       "anonymousStatus": 401,
       "correlationIds": [
-        "59eff3d6-99e8-4a9f-95e6-ca9d736ee3af",
-        "6f13cf6c-bcb7-4353-bc1c-498457f30bc2"
+        "d84068c0-3b5e-490b-af25-d055e78b2514",
+        "ec088462-b280-49a5-8fe9-4b6c39a0e412"
       ]
     },
     {
@@ -31,18 +41,21 @@
       "id": "CA02/P02",
       "name": "Secretary multi-voucher limit and cross-branch issue",
       "result": "PASSED",
-      "emitted": 2,
+      "emitted": 10,
       "distinctVoucherNumbers": true,
       "branches": [
         "CENTRAL",
         "NORTE"
       ],
       "duplicateStatus": 409,
+      "limitStatus": 409,
+      "limitErrorCode": "MULTIPLE_SERVICES_IN_WINDOW",
       "correlationIds": [
-        "413f6aaa-9ee3-442b-9ad3-3cdb9815877b",
-        "7457fb71-87af-49a6-97e4-732e13eaac4d",
-        "44f9bcf4-6465-472e-b4e1-5a286a18fa1d",
-        "dc25b659-aee9-4aa0-bcf6-a1e2727a763a"
+        "db9b8598-ea52-43c5-a0b5-6b9e133ddb15",
+        "a75b000f-2bfe-42c4-95cd-09879d5ef1a8",
+        "92a25aea-35af-4e18-b048-d462b7659c51",
+        "67651405-3b79-4f73-92e2-de6ff76362d9",
+        "9e39bc2b-351f-4deb-8011-405f70f45362"
       ]
     },
     {
@@ -53,7 +66,7 @@
       "status": 422,
       "errorCode": "FUERA_DE_HORARIO",
       "correlationIds": [
-        "585492a8-f6f2-4140-a462-172145e42b5c"
+        "3cc341b7-1258-46c4-a691-10147b3330fa"
       ]
     },
     {
@@ -84,7 +97,97 @@
           "screenshot": "totem-1440x900.png"
         }
       ]
+    },
+    {
+      "evidenceId": "E05",
+      "id": "CA05/P05",
+      "name": "Employee issues, prints and reloads persisted CENA1 vale",
+      "result": "PASSED",
+      "voucherNumber": "VAL-20261208-B37670",
+      "apiState": "IMPRESO",
+      "printActionInvoked": true,
+      "printStylesVerified": true,
+      "reloadedSummaryShowsVoucher": true,
+      "issueDurationMs": 137,
+      "correlationIds": [
+        "d84068c0-3b5e-490b-af25-d055e78b2514",
+        "c041d1ca-68c7-4896-bbe4-66df1f76269e",
+        "1bf67505-fc1a-4e59-b5ae-345a01708981"
+      ]
+    },
+    {
+      "evidenceId": "E06",
+      "id": "CA06/P06",
+      "name": "Duplicate voucher, IDOR and role escalation attempts are denied",
+      "result": "PASSED",
+      "duplicateStatus": 409,
+      "idorStatus": 403,
+      "adminRouteStatus": 403,
+      "correlationIds": [
+        "458f59f8-d838-4a1b-8a32-5078aa001332",
+        "cec57b71-7c16-4f8a-b93a-48bbde53034e",
+        "80f547e9-be01-418f-a433-7c94240b3368"
+      ]
+    },
+    {
+      "evidenceId": "E07",
+      "id": "CA07/P07",
+      "name": "Payments failure is visible in UI; GraphQL is partial and order state remains unchanged",
+      "result": "PASSED",
+      "uiMessage": "Error (UPSTREAM_UNAVAILABLE)\n\nEl subsistema PAYMENTS no está disponible.\n\nX-Correlation-ID: 69200b31-98ff-4a30-87f3-52320932f110",
+      "restFailureStatus": 504,
+      "partialError": "UPSTREAM_UNAVAILABLE",
+      "voucherStateAfterFailure": "IMPRESO",
+      "correlationIds": [
+        "0cd149e0-3232-4de6-b87e-eec25899f8a5",
+        "d3d8442f-aca7-4ef3-a988-b368c11d308f",
+        "34635148-ec36-4af0-817b-398965e018fe"
+      ]
+    },
+    {
+      "evidenceId": "E08",
+      "id": "CA08/P08",
+      "name": "Restoring payments allows the same UI cart to retry once and persist a single settlement",
+      "result": "PASSED",
+      "recoveredStatus": 200,
+      "voucherState": "CANJEADO",
+      "transactionCount": 1,
+      "transactionState": "LIQUIDADO",
+      "cashierViewport": "1440x900",
+      "cashierHorizontalOverflow": false,
+      "correlationIds": [
+        "740db62e-3ccd-415a-b3dc-e9f74a748584",
+        "2e2f110d-c777-4bf2-bf60-c42f8c32e35d",
+        "377b91eb-3946-4170-9a0a-3fac13accd08"
+      ]
+    },
+    {
+      "evidenceId": "E09",
+      "id": "CA09/P09",
+      "name": "Admin creates an additional voucher in the SPA; beneficiary prints it in the totem",
+      "result": "PASSED",
+      "voucherNumber": "VAL-20261208-E98968",
+      "employeeCode": "EMP001",
+      "stateAfterCreation": "EMITIDO",
+      "stateAfterEmployeePrint": "IMPRESO",
+      "correlationIds": [
+        "678fae23-e989-487c-83b1-36c1425276e1",
+        "e1f41bc1-9310-42ef-8d55-ba5497199c39"
+      ]
+    },
+    {
+      "evidenceId": "E10",
+      "id": "CA10/P10",
+      "name": "Audit UI matches the increment recorded after recovery",
+      "result": "PASSED",
+      "browserErrors": 0,
+      "redeemedBefore": 0,
+      "redeemedAfter": 1,
+      "displayedCount": 1,
+      "correlationIds": [
+        "27499836-a3e4-45a3-9d20-e7cefdd41f67",
+        "13b3f7db-16a9-4241-9d36-77d82c77c421"
+      ]
     }
-  ],
-  "pageErrors": []
+  ]
 }
