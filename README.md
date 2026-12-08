@@ -1,18 +1,26 @@
 # Entrega 3 · Integración y validación con evidencias
 
-Rama acumulativa: conserva la Entrega 1 (prototipo responsivo, equivalente local a Figma, API simulada y evidencias) e integra los flujos del Caso 18 con un backend en **ASP.NET Core 10** y **Oracle Database Free**. El Compose predeterminado inicia esta arquitectura .NET/Oracle.
+## Integrantes
+
+- Cristobal Barahona — ROL USM `202373545-0`
+- Renato Roggia — ROL USM `202204594-9`
+- Isidora Villegas — ROL USM `202203026-7`
+- Rodrigo Ramirez — ROL USM `202273526-0`
+
+Esta rama es la entrega independiente de la Unidad 3. Es acumulativa: conserva el prototipo responsivo de la Entrega 1 y el backend de la Entrega 2, e incorpora la validación de extremo a extremo del Caso 18. El Compose predeterminado levanta **ASP.NET Core 10** y **Oracle Database Free**.
 
 - [Informe de arquitectura — Unidad 2](docs/INFORME_UNIDAD_2_BACKEND.md)
 - [Matriz de contratos, permisos y datos — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Informe de integración y validación — Unidad 3](docs/INFORME_UNIDAD_3_VALIDACION.md)
+- [Evidencias, corridas y logs de la Unidad 3](docs/evidencias/entrega-3/README.md)
 - [Modelo arquitectónico C4 (Structurizr DSL)](docs/arquitectura/libros-impresos-c4.dsl)
 - [Matriz de trazabilidad Unidad 3](docs/TRAZABILIDAD_UNIDAD_3.csv)
 - [Informe y evidencias de la Entrega 1](docs/ENTREGA_1_FRONTEND.md)
 - [Enunciado del Caso 18 y pautas](docs/enunciados/)
 - [Evidencias del frontend](docs/evidencias/entrega-1/README.md)
 
-El backend Node.js/PostgreSQL heredado se mantiene intacto en `main` y `Entrega-1`; esta rama deja ese stack fuera del código activo para que el despliegue y la evaluación usen Oracle/.NET sin ambigüedad.
+Las entregas anteriores se evalúan en sus propias ramas: [`Entrega-1`](https://github.com/primo144/Proyecto-WWW/tree/Entrega-1) y [`Entrega-2`](https://github.com/primo144/Proyecto-WWW/tree/Entrega-2).
 
 ## Arquitectura activa
 
@@ -99,6 +107,8 @@ bash tests/oracle/run-entrega3-cycle.sh
 El runbook restablece Oracle antes de cada ejecución, emite y canjea desde el navegador, comprueba cuatro viewports, frena y recupera `payments-service` para probar el error/reintento y archiva las evidencias en `docs/evidencias/entrega-3/`. Cada ciclo parte del stack Docker Compose activo y al terminar devuelve Orders/GraphQL a modo normal.
 
 Al enviar cambios a `Entrega-3`, el workflow [`CI`](.github/workflows/ci.yml) valida prototipo, build .NET, puertos privados, Oracle/API, UI, carga y dos ciclos de navegador. Los artefactos de Actions se conservan 30 días.
+
+La [corrida de GitHub Actions de referencia](https://github.com/primo144/Proyecto-WWW/actions/runs/47876931828) aprobó **10/10 en `RUN17` y 10/10 en `RUN18`** en el commit `d713451`. Descarga su [artefacto de evidencias](https://github.com/primo144/Proyecto-WWW/actions/runs/47876931828/artifacts/16086277629) para consultar los reportes, capturas y logs correspondientes. Los JSON con los mismos nombres guardados en Git pertenecen a ejecuciones históricas distintas.
 
 ## Entrega 1 conservada
 
