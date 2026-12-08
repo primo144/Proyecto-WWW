@@ -58,7 +58,8 @@ function Wait-GatewayReady {
 }
 
 function Save-SanitizedBackendLogs([string]$run, [string]$sinceUtc) {
-  $runDir = Join-Path 'docs' (Join-Path 'evidencias' (Join-Path 'entrega-3' $run))
+  $evidenceRoot = if ($env:E3_EVIDENCE_ROOT) { $env:E3_EVIDENCE_ROOT } else { 'docs/evidencias/RUNS_ENTREGA_3' }
+  $runDir = Join-Path $evidenceRoot $run
   $summaryPath = Join-Path $runDir 'summary.json'
   if (-not (Test-Path $summaryPath)) { return }
   $summaryText = Get-Content -Path $summaryPath -Raw
