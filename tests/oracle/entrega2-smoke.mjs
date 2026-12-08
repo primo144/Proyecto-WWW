@@ -296,6 +296,29 @@ async function main() {
     persistedBalance: persistedSurplus.data.transactions[0].saldoAFavorClp
   });
 
+  const casinoCodigo = 'CASINO_CENTRAL_COMEDOR';
+  const [anio, mes] = persistedSurplus.data.transactions[0].createdAt.slice(0, 7).split('-').map(Number);
+  const monthlyInput = { casinoCodigo, anio, mes };
+  const closed = await call('/api/v1/payments/reconciliation/close', { method: 'POST', token: admin.token, body: monthlyInput });
+  status(closed, 201, 'close monthly reconciliation');
+  const closedRead = await call('/api/v1/payments/reconciliation', { token: admin.token });
+  status(closedRead, 200, 'read persisted monthly reconciliation');
+  const saved = closedRead.data.closures.filter((row) => row.casinoCodigo === casinoCodigo && row.anio === anio && row.mes === mes);
+  assert.equal(saved.length, 1);
+  const payments = [paymentRead.data.transactions[0], persistedSurplus.data.transactions[0]]
+    .filter((row) => row.createdAt.slice(0, 7) === persistedSurplus.data.transactions[0].createdAt.slice(0, 7));
+  const sum = (field) => payments.reduce((total, payment) => total + payment[field], 0);
+  const expected = { ...monthlyInput, estado: 'CERRADA', totalValesCanjeados: payments.length,
+    totalValorValesClp: sum('valorValeClp'), totalConsumoClp: sum('totalConsumoClp'),
+    totalDiferenciasClp: sum('diferenciaPagadaClp'), totalSaldosNoUsadosClp: sum('saldoAFavorClp') };
+  for (const [field, value] of Object.entries(expected)) {
+    assert.equal(closed.data.closure[field], value, `closure response: ${field}`);
+    assert.equal(saved[0][field], value, `persisted closure: ${field}`);
+  }
+  observe('P33', 'Monthly casino reconciliation persists counts and totals matching recorded payments', closed, {
+    closure: expected, readCorrelationId: closedRead.correlationId
+  });
+
   const turnThree = await signIn('EMP003');
   const turnThreeSummary = await call('/api/v1/graphql', {
     method: 'POST', token: turnThree.token,
