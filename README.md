@@ -10,6 +10,7 @@
 Esta rama es la entrega independiente de la Unidad 3. Es acumulativa: conserva el prototipo responsivo de la Entrega 1 y el backend de la Entrega 2, e incorpora la validación de extremo a extremo del Caso 18. El Compose predeterminado levanta **ASP.NET Core 10** y **Oracle Database Free**.
 
 - [Cómo entregar y defender la Unidad 3](docs/ENTREGAR.md)
+- [Informe en PDF — Unidad 3](Informe-Entrega-3.pdf)
 - [Informe de arquitectura — Unidad 2](docs/INFORME_UNIDAD_2_BACKEND.md)
 - [Matriz de contratos, permisos y datos — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
