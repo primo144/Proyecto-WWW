@@ -13,6 +13,8 @@ Este README reúne el levantamiento inicial, el alcance, las decisiones de inter
 
 **Para entregar o evaluar:** [guía de envío y mapa de la rúbrica](docs/ENTREGAR.md).
 
+**Informe en PDF:** [Informe-Entrega-1.pdf](Informe-Entrega-1.pdf).
+
 ## Caso, actor y flujo
 
 - **Caso:** Sistema de Emisión y Control de Vales de Alimentación para Libros Impresos S.A.
