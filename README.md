@@ -10,6 +10,7 @@
 Esta rama es la entrega independiente de la Unidad 2. Conserva una versión del prototipo responsivo y su API simulada, e integra los flujos del Caso 18 con un backend en **ASP.NET Core 10** y **Oracle Database Free**. El Compose predeterminado inicia esta arquitectura .NET/Oracle.
 
 - [Cómo entregar la Unidad 2](docs/ENTREGAR.md)
+- [Informe y anexo en PDF — Unidad 2](Informe-Entrega-2.pdf)
 - [Informe de arquitectura — Unidad 2](docs/INFORME_UNIDAD_2_BACKEND.md)
 - [Contratos, permisos, UML y trazabilidad — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
 - [Evidencias de la Unidad 2](docs/evidencias/entrega-2/README.md)
