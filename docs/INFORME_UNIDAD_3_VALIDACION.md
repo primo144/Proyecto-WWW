@@ -1,7 +1,7 @@
 # Informe de integración y validación · Unidad 3
 
 **Caso:** Caso 18 — Sistema de Emisión y Control de Vales de Alimentación (Libros Impresos S.A.)  
-**Integrantes:** Cristobal Barahona (`202373545-0`), Renato Roggia (`[completar ROL]`), Isidora Villegas (`202203026-7`), Rodrigo Ramirez (`202273526-0`)  
+**Integrantes:** Cristobal Barahona (`202373545-0`), Renato Roggia (`202204594-9`), Isidora Villegas (`202203026-7`), Rodrigo Ramirez (`202273526-0`)\
 **Evolución de versiones:** `6f640fb` (base) → `73b638d` (Entrega 1) → `1bc3226`/`0a1ce4b`/`1485899`/`827d7b2` (Entrega 2) → `10d44e3`/`6c0b75f` (Entrega 3 inicial) → `155cf67` (integración mejoras E1) → `3572d0f` (integración mejoras E2, 33/33) → **`Entrega-3` final** (el commit exacto probado queda registrado en `codeCommit` de `RUN17/summary.json` y `RUN18/summary.json` con `sourceWorktreeClean: true`).
 
 En este informe demostramos la integración de extremo a extremo del frontend responsivo con el backend en .NET 10 + Oracle Database Free 23, siguiendo estrictamente la cadena: **Requisito → criterio de aceptación → prueba → ejecución → evidencia → conclusión**.
