@@ -77,7 +77,7 @@ wait_gateway_ready() {
 save_sanitized_backend_logs() {
   local run="$1"
   local since_utc="$2"
-  local run_dir="docs/evidencias/entrega-3/$run"
+  local run_dir="${E3_EVIDENCE_ROOT:-docs/evidencias/RUNS_ENTREGA_3}/$run"
   local summary_path="$run_dir/summary.json"
   local log_path="$run_dir/backend-logs.txt"
   if [[ ! -f "$summary_path" ]]; then

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { platform } from 'node:os';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import { mkdir, writeFile } from 'node:fs/promises';
@@ -7,12 +8,17 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-const codeCommit = execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8' }).trim();
-const sourceWorktreeChanges = execFileSync('git', ['status', '--porcelain', '--untracked-files=all'], { cwd: root, encoding: 'utf8' })
-  .split(/\r?\n/).filter(Boolean).filter((line) => !line.slice(3).startsWith('docs/evidencias/'));
-const sourceWorktreeClean = sourceWorktreeChanges.length === 0;
-const sourceChangedFiles = sourceWorktreeChanges.map((line) => line.slice(3));
-const gitBranch = execFileSync('git', ['branch', '--show-current'], { cwd: root, encoding: 'utf8' }).trim();
+function git(args) {
+  if (!existsSync(path.join(root, '.git'))) return null;
+  try { return execFileSync('git', args, { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trimEnd(); }
+  catch { return null; }
+}
+const codeCommit = git(['rev-parse', 'HEAD']) || process.env.SOURCE_COMMIT || null;
+const sourceWorktreeChanges = git(['status', '--porcelain', '--untracked-files=all'])
+  ?.split(/\r?\n/).filter(Boolean).filter((line) => !line.slice(3).startsWith('docs/evidencias/'));
+const sourceWorktreeClean = sourceWorktreeChanges ? sourceWorktreeChanges.length === 0 : null;
+const sourceChangedFiles = sourceWorktreeChanges?.map((line) => line.slice(3)) ?? null;
+const gitBranch = git(['branch', '--show-current']) || process.env.GITHUB_REF_NAME || null;
 const executor = process.env.TEST_EXECUTOR || (() => {
   try { return execFileSync('git', ['config', 'user.name'], { cwd: root, encoding: 'utf8' }).trim(); }
   catch { return ''; }
@@ -20,7 +26,7 @@ const executor = process.env.TEST_EXECUTOR || (() => {
 const gateway = process.env.GATEWAY_URL || 'http://localhost:8080';
 const frontend = process.env.FRONTEND_URL || 'http://localhost:3000';
 const runId = process.env.RUN_ID || `RUN_BROWSER_${Date.now()}`;
-const outDir = path.join(root, 'docs', 'evidencias', 'entrega-3', runId);
+const outDir = path.resolve(root, process.env.E3_EVIDENCE_ROOT || 'docs/evidencias/RUNS_ENTREGA_3', runId);
 const password = process.env.TEST_USER_PASSWORD || 'Libros2026!';
 const issueViewport = runId === 'RUN17' ? { width: 375, height: 812 } : { width: 1440, height: 900 };
 const cashierViewport = runId === 'RUN17' ? { width: 1440, height: 900 } : { width: 375, height: 812 };
@@ -143,12 +149,31 @@ async function main() {
       body: { servicioCodigo: 'CENA1', sucursalEmisionCodigo: 'CENTRAL', nombreBeneficiarioVisita: 'Visita de Gerencia A' }
     });
     assert.equal(multiDuplicate.status, 409);
+    assert.equal(secretary.maxValesPorHorario, 10, 'seed must exercise the configured cap');
+    const issuedNumbers = new Set([multiA.data.voucher.numeroVale, multiB.data.voucher.numeroVale]);
+    for (let index = 3; index <= secretary.maxValesPorHorario; index++) {
+      const extra = await api('/api/v1/orders/vouchers/issue', {
+        method: 'POST', token: secretarySession.data.accessToken,
+        body: { servicioCodigo: 'CENA1', sucursalEmisionCodigo: 'CENTRAL', nombreBeneficiarioVisita: `Visita de Gerencia ${index}` }
+      });
+      assert.equal(extra.status, 201);
+      issuedNumbers.add(extra.data.voucher.numeroVale);
+    }
+    assert.equal(issuedNumbers.size, secretary.maxValesPorHorario);
+    const beyondCap = await api('/api/v1/orders/vouchers/issue', {
+      method: 'POST', token: secretarySession.data.accessToken,
+      body: { servicioCodigo: 'CENA1', sucursalEmisionCodigo: 'CENTRAL', nombreBeneficiarioVisita: 'Visita sobre el cupo' }
+    });
+    assert.equal(beyondCap.status, 409);
+    assert.equal(beyondCap.data.error.code, 'MULTIPLE_SERVICES_IN_WINDOW');
     addObservation(results, 'CA02/P02', 'Secretary multi-voucher limit and cross-branch issue', {
-      emitted: 2,
-      distinctVoucherNumbers: multiA.data.voucher.numeroVale !== multiB.data.voucher.numeroVale,
+      emitted: issuedNumbers.size,
+      distinctVoucherNumbers: true,
       branches: [multiA.data.voucher.sucursalEmisionCodigo, multiB.data.voucher.sucursalEmisionCodigo],
       duplicateStatus: multiDuplicate.status,
-      correlationIds: [assigned.correlationId, multiA.correlationId, multiB.correlationId, multiDuplicate.correlationId]
+      limitStatus: beyondCap.status,
+      limitErrorCode: beyondCap.data.error.code,
+      correlationIds: [assigned.correlationId, multiA.correlationId, multiB.correlationId, multiDuplicate.correlationId, beyondCap.correlationId]
     });
 
     const offShiftEmployee = await api('/api/v1/auth/login', { method: 'POST', body: { codigoFuncionario: 'EMP001', password } });
@@ -265,6 +290,8 @@ async function main() {
     const preFailure = await api(`/api/v1/orders/vouchers/${voucherByNumber.data.voucher.id}`, { token: (await storedSession(page)).accessToken });
     assert.equal(preFailure.status, 200);
     assert.equal(preFailure.data.voucher.estado, 'IMPRESO');
+    const auditBefore = await api('/api/v1/orders/reports/audit', { token: adminToken });
+    assert.equal(auditBefore.status, 200);
     execFileSync('docker', ['compose', 'stop', 'payments-service'], { cwd: root, stdio: 'ignore', windowsHide: true });
     paymentsStopped = true;
 
@@ -369,10 +396,19 @@ async function main() {
     await page.locator('#login-code').waitFor();
     await login(page, 'ADM001');
     await page.getByRole('heading', { name: /Panel de Administracion/ }).waitFor();
+    const auditAfter = await api('/api/v1/orders/reports/audit', { token: (await storedSession(page)).accessToken });
+    assert.equal(auditAfter.status, 200);
+    const auditCount = auditAfter.data.summary.canjeadosUsados;
+    assert.equal(auditCount, auditBefore.data.summary.canjeadosUsados + 1, 'audit must count the newly persisted redemption');
+    const displayedCount = page.locator('.kpi-card').filter({ hasText: 'Vales Canjeados (Usados)' }).locator('.kpi-value');
+    assert.equal((await displayedCount.innerText()).trim(), String(auditCount));
     await waitForToasts(page);
     await page.screenshot({ path: path.join(outDir, `admin-audit-${cashierViewport.width}x${cashierViewport.height}.png`), fullPage: true });
     assert.deepEqual(pageErrors, [], 'no unhandled JavaScript errors in the UI run');
-    addObservation(results, 'CA10/P10', 'Administrator can return to the SPA audit panel after recovery', { browserErrors: 0 });
+    addObservation(results, 'CA10/P10', 'Audit UI matches the increment recorded after recovery', {
+      browserErrors: 0, redeemedBefore: auditBefore.data.summary.canjeadosUsados, redeemedAfter: auditCount,
+      displayedCount: Number(await displayedCount.innerText()), correlationIds: [auditBefore.correlationId, auditAfter.correlationId]
+    });
 
     await writeFile(path.join(outDir, 'summary.json'), JSON.stringify({
       runId,
@@ -385,7 +421,7 @@ async function main() {
       sourceChangedFiles,
       browser: path.basename(executablePath),
       browserVersion: browser.version(),
-      platform: 'Windows headless browser with emulated viewports (not physical devices)',
+      platform: `${platform()} headless browser with emulated viewports (not physical devices)`,
       issueViewport,
       cashierViewport,
       passed: results.length,
@@ -395,7 +431,7 @@ async function main() {
       backendLogsFile: 'backend-logs.txt',
       tests: results
     }, null, 2));
-    console.log(`${results.length} browser acceptance checks passed (${runId}); report and captures saved under docs/evidencias/entrega-3/${runId}/.`);
+    console.log(`${results.length} browser acceptance checks passed (${runId}); report and captures saved under ${path.relative(root, outDir)}.`);
   } catch (error) {
     await page.screenshot({ path: path.join(outDir, 'failure-state.png'), fullPage: true }).catch(() => {});
     await writeFile(path.join(outDir, 'summary.json'), JSON.stringify({
