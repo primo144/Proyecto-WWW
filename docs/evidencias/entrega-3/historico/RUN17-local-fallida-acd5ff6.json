@@ -1,0 +1,90 @@
+{
+  "runId": "RUN17",
+  "generatedAt": "2026-12-07T17:16:48.771Z",
+  "generatedAtSantiago": "2026-12-07 14:16:48 (America/Santiago)",
+  "executor": "Rodrigo Ramirez",
+  "gitBranch": "Entrega-3",
+  "codeCommit": "acd5ff69509a1a95782fe52b675872488d32c8ef",
+  "sourceWorktreeClean": true,
+  "sourceChangedFiles": [],
+  "result": "FAILED",
+  "passed": 4,
+  "failed": 1,
+  "blocked": 0,
+  "notExecuted": 5,
+  "error": "page.reload: Target page, context or browser has been closed\nCall log:\n\u001b[2m  - waiting for navigation until \"domcontentloaded\"\u001b[22m\n\u001b[2m    - navigated to \"http://localhost:3000/\"\u001b[22m\n",
+  "tests": [
+    {
+      "evidenceId": "E01",
+      "id": "CA01/P01",
+      "name": "Gateway ready; anonymous order request is rejected",
+      "result": "PASSED",
+      "httpHealth": 200,
+      "anonymousStatus": 401,
+      "correlationIds": [
+        "59eff3d6-99e8-4a9f-95e6-ca9d736ee3af",
+        "6f13cf6c-bcb7-4353-bc1c-498457f30bc2"
+      ]
+    },
+    {
+      "evidenceId": "E02",
+      "id": "CA02/P02",
+      "name": "Secretary multi-voucher limit and cross-branch issue",
+      "result": "PASSED",
+      "emitted": 2,
+      "distinctVoucherNumbers": true,
+      "branches": [
+        "CENTRAL",
+        "NORTE"
+      ],
+      "duplicateStatus": 409,
+      "correlationIds": [
+        "413f6aaa-9ee3-442b-9ad3-3cdb9815877b",
+        "7457fb71-87af-49a6-97e4-732e13eaac4d",
+        "44f9bcf4-6465-472e-b4e1-5a286a18fa1d",
+        "dc25b659-aee9-4aa0-bcf6-a1e2727a763a"
+      ]
+    },
+    {
+      "evidenceId": "E03",
+      "id": "CA03/P03",
+      "name": "Issue request for a service outside the employee shift is rejected",
+      "result": "PASSED",
+      "status": 422,
+      "errorCode": "FUERA_DE_HORARIO",
+      "correlationIds": [
+        "585492a8-f6f2-4140-a462-172145e42b5c"
+      ]
+    },
+    {
+      "evidenceId": "E04",
+      "id": "CA04/P04",
+      "name": "Authenticated GraphQL totem summary is responsive at four viewports",
+      "result": "PASSED",
+      "employeeCode": "EMP002",
+      "viewports": [
+        {
+          "viewport": "375x812",
+          "horizontalOverflow": false,
+          "screenshot": "totem-375x812.png"
+        },
+        {
+          "viewport": "768x1024",
+          "horizontalOverflow": false,
+          "screenshot": "totem-768x1024.png"
+        },
+        {
+          "viewport": "1024x768",
+          "horizontalOverflow": false,
+          "screenshot": "totem-1024x768.png"
+        },
+        {
+          "viewport": "1440x900",
+          "horizontalOverflow": false,
+          "screenshot": "totem-1440x900.png"
+        }
+      ]
+    }
+  ],
+  "pageErrors": []
+}

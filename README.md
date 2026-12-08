@@ -9,6 +9,7 @@
 
 Esta rama es la entrega independiente de la Unidad 3. Es acumulativa: conserva el prototipo responsivo de la Entrega 1 y el backend de la Entrega 2, e incorpora la validación de extremo a extremo del Caso 18. El Compose predeterminado levanta **ASP.NET Core 10** y **Oracle Database Free**.
 
+- [Cómo entregar y defender la Unidad 3](docs/ENTREGAR.md)
 - [Informe de arquitectura — Unidad 2](docs/INFORME_UNIDAD_2_BACKEND.md)
 - [Matriz de contratos, permisos y datos — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
@@ -36,7 +37,7 @@ Las entregas anteriores se evalúan en sus propias ramas: [`Entrega-1`](https://
 Requisitos: Docker Desktop/Compose v2, .NET SDK 10 y Node.js 20+ para las suites locales.
 
 1. Copia la plantilla: `Copy-Item .env.example .env`.
-2. Sustituye los secretos `CHANGE_ME_*` por valores aleatorios (32+ caracteres). No reutilices tokens entre servicios. Las contraseñas de Oracle de cada esquema **deben coincidir con las referencias de `db/oracle/01-create-users.sql`**; si rotas esas credenciales, actualiza ambos lugares y reinicia la base eliminando su volumen.
+2. Para el laboratorio local, reemplaza `JWT_SECRET` y cada `INTERNAL_TOKEN_*` por un valor aleatorio distinto (32+ caracteres). Conserva las contraseñas Oracle de la plantilla para que coincidan con `db/oracle/01-create-users.sql` en la inicialización.
 3. Construye y levanta el stack:
 
    ```powershell
@@ -104,11 +105,11 @@ bash tests/oracle/run-entrega3-cycle.sh
 .\tests\oracle\run-entrega3-cycle.ps1
 ```
 
-El runbook restablece Oracle antes de cada ejecución, emite y canjea desde el navegador, comprueba cuatro viewports, frena y recupera `payments-service` para probar el error/reintento y archiva las evidencias en `docs/evidencias/entrega-3/`. Cada ciclo parte del stack Docker Compose activo y al terminar devuelve Orders/GraphQL a modo normal.
+El runbook restablece Oracle antes de cada ejecución, emite y canjea desde el navegador, verifica cuatro viewports, el cupo de vales y la auditoría. Detiene y recupera `payments-service` para probar el reintento. Las reproducciones escriben en `docs/evidencias/RUNS_ENTREGA_3/` para conservar intacta la evidencia entregada.
 
 Al enviar cambios a `Entrega-3`, el workflow [`CI`](.github/workflows/ci.yml) valida prototipo, build .NET, puertos privados, Oracle/API, UI, carga y dos ciclos de navegador. Los artefactos de Actions se conservan 30 días.
 
-La [corrida de GitHub Actions de referencia](https://github.com/primo144/Proyecto-WWW/actions/runs/47876931828) aprobó **10/10 en `RUN17` y 10/10 en `RUN18`** en el commit `d713451`. Descarga su [artefacto de evidencias](https://github.com/primo144/Proyecto-WWW/actions/runs/47876931828/artifacts/16086277629) para consultar los reportes, capturas y logs correspondientes. Los JSON con los mismos nombres guardados en Git pertenecen a ejecuciones históricas distintas.
+El [expediente versionado](docs/evidencias/entrega-3/README.md) incluye los reportes, capturas y logs depurados de la verificación local: **10/10 en `RUN17` y 10/10 en `RUN18`** sobre `cd19cb2`. La CI anterior al refuerzo de pruebas está disponible [como referencia histórica](https://github.com/primo144/Proyecto-WWW/actions/runs/48114589683).
 
 ## Entrega 1 conservada
 

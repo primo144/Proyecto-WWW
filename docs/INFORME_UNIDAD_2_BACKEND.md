@@ -1,7 +1,7 @@
 # Informe de arquitectura y backend · Unidad 2
 
 **Caso:** Caso 18 — Sistema de Emisión y Control de Vales de Alimentación (Libros Impresos S.A.)  
-**Integrantes:** Cristobal Barahona (202373545-0), Renato Roggia (202204594-9), Isidora Villegas (202203026-7), Rodrigo Ramirez\
+**Integrantes:** Cristobal Barahona (202373545-0), Renato Roggia (202204594-9), Isidora Villegas (202203026-7), Rodrigo Ramirez (202273526-0)\
 **Stack usado:** .NET 10 (C#, ASP.NET Core), Oracle Database Free 23.26.4, Hot Chocolate GraphQL y Docker Compose.
 
 Este informe documenta el diseño e implementación del backend seguro en `Entrega-2` con Oracle y .NET (siguiendo los requisitos funcionales `RF01–RF14` y no funcionales `RNF01–RNF16` del Caso 18). El detalle completo de contratos JSON, matriz de verbos por rol, UML del Gateway y GraphQL, clasificación de datos, recorrido de dato restringido, schema SDL, inventario de secretos y matriz de validación está en [`ENTREGA_2_TRAZABILIDAD.md`](ENTREGA_2_TRAZABILIDAD.md). Las evidencias de ejecución están en [`evidencias/entrega-2/`](evidencias/entrega-2/).
@@ -245,7 +245,7 @@ El `graphql-gateway` (`:4006`, no expuesto al host) resuelve `miResumenComensal`
 | Concurrencia pico | Ráfagas en cambios de turno (modeladas con 10 usuarios sostenidos y 25 concurrentes) | HTTP/1.1 JSON + connection pooling en Oracle resuelven holgadamente |
 | Tamaño de mensajes | Payloads JSON pequeños (`0,3–4 KB` por respuesta REST/GraphQL) | Sobrecosto de serialización JSON despreciable frente al umbral `< 2 s` |
 | Frecuencia de reportes | Auditoría a demanda y aviso semanal batch (lunes `01:00` vía `SP_GENERAR_AVISOS_SEMANALES`) | Cumple `RNF04` directamente en Oracle sin pipeline Big Data / OLAP |
-| Latencia esperada | Emisión `< 2.000 ms` (`RF02`) | Medido en carga: `p95 = 82 ms` sostenido / `45 ms` ráfaga (margen > 24×) |
+| Latencia esperada | Emisión `< 2.000 ms` (`RF02`) | Verificada por emisión individual en `P15`. La carga mide lecturas de catálogo y GraphQL por separado. |
 | Necesidad de streaming | **No aplica** (operaciones puntuales solicitud/respuesta; sin telemetría continua ni sensores) | No justifica gRPC streaming ni broker de eventos |
 
 ### ADR-001: No adoptar subsistema de Big Data separado ni comunicación interna gRPC
