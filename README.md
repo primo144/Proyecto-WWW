@@ -2,6 +2,7 @@
 
 ## Integrantes
 Cristobal Barahona 202373545-0
+Isidora Villegas 202203026-7
 
 
 Rama acumulativa: conserva la Entrega 1 (prototipo responsivo, equivalente local a Figma, API simulada y evidencias) e integra los flujos del Caso 18 con un backend en **ASP.NET Core 10** y **Oracle Database Free**. El Compose predeterminado inicia esta arquitectura .NET/Oracle.
