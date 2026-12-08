@@ -1,14 +1,23 @@
 # Entrega 2 · Backend seguro con Oracle y .NET
 
-Rama acumulativa: conserva la Entrega 1 (prototipo responsivo, equivalente local a Figma, API simulada y evidencias) e integra los flujos del Caso 18 con un backend en **ASP.NET Core 10** y **Oracle Database Free**. El Compose predeterminado inicia esta arquitectura .NET/Oracle.
+## Integrantes
+
+- Cristobal Barahona — ROL USM `202373545-0`
+- Renato Roggia — ROL USM `202204594-9`
+- Isidora Villegas — ROL USM `202203026-7`
+- Rodrigo Ramirez — ROL USM `202273526-0`
+
+Esta rama es la entrega independiente de la Unidad 2. Conserva una versión del prototipo responsivo y su API simulada, e integra los flujos del Caso 18 con un backend en **ASP.NET Core 10** y **Oracle Database Free**. El Compose predeterminado inicia esta arquitectura .NET/Oracle.
 
 - [Informe de arquitectura — Unidad 2](docs/INFORME_UNIDAD_2_BACKEND.md)
+- [Contratos, permisos, UML y trazabilidad — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
+- [Evidencias de la Unidad 2](docs/evidencias/entrega-2/README.md)
 - [Manual de usuario](docs/MANUAL_USUARIO.md)
 - [Informe y evidencias de la Entrega 1](docs/ENTREGA_1_FRONTEND.md)
 - [Enunciado del Caso 18 y pautas](docs/enunciados/)
 - [Evidencias del frontend](docs/evidencias/entrega-1/README.md)
 
-El backend Node.js/PostgreSQL heredado se mantiene intacto en `main` y `Entrega-1`; esta rama deja ese stack fuera del código activo para que el despliegue y la evaluación usen Oracle/.NET sin ambigüedad.
+Para evaluar el prototipo frontend original, usar la rama [`Entrega-1`](https://github.com/primo144/Proyecto-WWW/tree/Entrega-1). Para la integración y validación final, usar [`Entrega-3`](https://github.com/primo144/Proyecto-WWW/tree/Entrega-3).
 
 ## Arquitectura activa
 
@@ -76,6 +85,8 @@ Para validar Oracle y los recorridos backend desde un estado limpio, ejecuta:
 El runbook restablece Oracle, inicia temporalmente `orders-service` y `graphql-gateway` con un reloj simulado a las 21:00 de Santiago (para que el ensayo repetible emita `CENA1` del turno 2), ejecuta pruebas API/seguridad, gestión administrativa y recorridos browser de tótem/caja, y termina con una carga de 10 usuarios por 5 minutos y una ráfaga de 25 por 1 minuto. Genera informes sanitizados en `docs/evidencias/entrega-2/`.
 
 Las métricas de carga reportan RPS, p50/p95/p99 y máximos de CPU/memoria por contenedor; son una caracterización sintética de CI, no un SLA productivo. Los supuestos y límites están documentados en [`docs/ENTREGA_2_TRAZABILIDAD.md`](docs/ENTREGA_2_TRAZABILIDAD.md). GitHub Actions corre el mismo flujo en `Entrega-2` y adjunta los resultados/capturas como artefacto. Las capturas de navegador son emuladas, no pruebas en hardware físico.
+
+La [corrida de GitHub Actions de referencia](https://github.com/primo144/Proyecto-WWW/actions/runs/48112202002) registró **33 pruebas aprobadas y 0 fallidas**. Su artefacto contiene el reporte de esa ejecución; el índice de evidencias del repositorio conserva las corridas anteriores.
 
 ## Entrega 1 conservada
 
