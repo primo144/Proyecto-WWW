@@ -355,14 +355,16 @@ type PartialErrorGraph {
 
 ## 9. Matriz de validación requisito → evidencia (Módulo 10)
 
+`summary.json` en esta tabla se refiere al [reporte local de 34 pruebas aprobadas](evidencias/entrega-2/RUN_UNIT2_2026-12-08T17-36-29-594Z/summary.json); los archivos de navegador y carga se documentan en el [índice](evidencias/entrega-2/README.md).
+
 | Requisito / control | Pantalla | Servicio(s) | Prueba(s) | Resultado | Evidencia |
 | --- | --- | --- | --- | --- | --- |
 | RF01, RF10 · Autenticación, sesiones y revocación | P01 Login | `gateway`, `auth` | `P03`, `P20`, `P21` | Aprobado | `RUN_UNIT2_2026-11-29T22-21-40-434Z/summary.json` |
 | RF02 · Emisión de vale `< 2 s` | P02 Tótem | `gateway`, `orders`, `clients`, `inventory` | `P15`, `ui-workflows` | Aprobado | `summary.json`, `ui-workflows-report.json` |
 | RF03, RF09 · Perfiles, valorizaciones y servicio extensible | P02, P04 Admin | `clients`, `inventory` | `P10`, `P13` | Aprobado | `summary.json` |
-| RF04 · Auditoría y rendición mensual | P04 Admin | `orders`, `payments`, `graphql` | `P19` | Aprobado | `summary.json` |
+| RF04 · Auditoría y rendición mensual | P04 Admin | `orders`, `payments`, `graphql` | `P19`, `P33` | Aprobado | `summary.json`: agregación y totales del cierre mensual cotejados contra transacciones persistidas |
 | RF05 · Vales adicionales e impresión | P04 Admin, P02 Tótem | `orders`, `clients`, `inventory` | `ui-workflows` | Aprobado | `ui-workflows-report.json`, `ui-totem-vale-impreso.png` |
-| RF06, RF08, RF11 · Turnos, sedes y alta ligada | P02, P04 Admin | `clients`, `auth`, `orders`, `graphql` | `P11`, `P14`, `P28`, `P31`, `P32`*(nueva)* | Aprobado *(P32 en próxima corrida)* | `summary.json`, `ui-admin-report.json` |
+| RF06, RF08, RF11 · Turnos, sedes y alta ligada | P02, P04 Admin | `clients`, `auth`, `orders`, `graphql` | `P11`, `P14`, `P28`, `P31`, `P32` | Aprobado | `summary.json`, `ui-admin-report.json` |
 | RF07, RF13 · Persistencia, anti-duplicados y horarios | P02 Tótem | `orders`, `inventory` | `P15`, `P31` | Aprobado | `summary.json` |
 | RF12 · Canje en caja, diferencia y saldo a favor | P03 Caja | `orders`, `inventory`, `payments` | `P12`, `P16`, `P17`, `P30`, `ui-workflows` | Aprobado | `summary.json`, `ui-caja-vale-canjeado.png`, `ui-caja-saldo-favor.png` |
 | RF14 · Avisos semanales PL/SQL | P02, P04 Admin | `payments` (`SP_GENERAR_AVISOS_SEMANALES`) | `P18` | Parcial (`sandbox`) | `summary.json` |

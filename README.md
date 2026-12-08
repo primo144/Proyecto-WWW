@@ -9,6 +9,7 @@
 
 Esta rama es la entrega independiente de la Unidad 2. Conserva una versión del prototipo responsivo y su API simulada, e integra los flujos del Caso 18 con un backend en **ASP.NET Core 10** y **Oracle Database Free**. El Compose predeterminado inicia esta arquitectura .NET/Oracle.
 
+- [Cómo entregar la Unidad 2](docs/ENTREGAR.md)
 - [Informe de arquitectura — Unidad 2](docs/INFORME_UNIDAD_2_BACKEND.md)
 - [Contratos, permisos, UML y trazabilidad — Unidad 2](docs/ENTREGA_2_TRAZABILIDAD.md)
 - [Evidencias de la Unidad 2](docs/evidencias/entrega-2/README.md)
@@ -33,7 +34,7 @@ Para evaluar el prototipo frontend original, usar la rama [`Entrega-1`](https://
 Requisitos: Docker Desktop/Compose v2, .NET SDK 10 y Node.js 20+ para las suites locales.
 
 1. Copia la plantilla: `Copy-Item .env.example .env`.
-2. Sustituye los secretos `CHANGE_ME_*` por valores aleatorios (32+ caracteres). No reutilices tokens entre servicios. Las contraseñas de Oracle de cada esquema **deben coincidir con las referencias de `db/oracle/01-create-users.sql`**; si rotas esas credenciales, actualiza ambos lugares y reinicia la base eliminando su volumen.
+2. Para el laboratorio local, reemplaza `JWT_SECRET` y cada `INTERNAL_TOKEN_*` por un valor aleatorio distinto (32+ caracteres). Conserva las contraseñas Oracle de la plantilla para que coincidan con `db/oracle/01-create-users.sql` en la inicialización.
 3. Construye y levanta el stack:
 
    ```powershell
@@ -86,7 +87,7 @@ El runbook restablece Oracle, inicia temporalmente `orders-service` y `graphql-g
 
 Las métricas de carga reportan RPS, p50/p95/p99 y máximos de CPU/memoria por contenedor; son una caracterización sintética de CI, no un SLA productivo. Los supuestos y límites están documentados en [`docs/ENTREGA_2_TRAZABILIDAD.md`](docs/ENTREGA_2_TRAZABILIDAD.md). GitHub Actions corre el mismo flujo en `Entrega-2` y adjunta los resultados/capturas como artefacto. Las capturas de navegador son emuladas, no pruebas en hardware físico.
 
-La [corrida de GitHub Actions de referencia](https://github.com/primo144/Proyecto-WWW/actions/runs/48112202002) registró **33 pruebas aprobadas y 0 fallidas**. Su artefacto contiene el reporte de esa ejecución; el índice de evidencias del repositorio conserva las corridas anteriores.
+La [validación local de entrega](docs/evidencias/entrega-2/RUN_UNIT2_2026-12-08T17-36-29-594Z/summary.json) registró **34 aprobadas y 0 fallidas**, incluido el cierre mensual (`P33`). El [índice de evidencias](docs/evidencias/entrega-2/README.md) separa esta prueba de API de las corridas de navegador y carga en GitHub Actions.
 
 ## Entrega 1 conservada
 
