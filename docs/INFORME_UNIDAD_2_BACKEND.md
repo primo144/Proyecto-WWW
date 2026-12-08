@@ -1,7 +1,7 @@
 # Informe de arquitectura y backend · Unidad 2
 
 **Caso:** Caso 18 — Sistema de Emisión y Control de Vales de Alimentación (Libros Impresos S.A.)  
-**Integrantes:** Cristobal Barahona (202373545-0), Renato Roggia, Isidora Villegas (202203026-7), Rodrigo Ramirez  
+**Integrantes:** Cristobal Barahona (202373545-0), Renato Roggia (202204594-9), Isidora Villegas (202203026-7), Rodrigo Ramirez\
 **Stack usado:** .NET 10 (C#, ASP.NET Core), Oracle Database Free 23.26.4, Hot Chocolate GraphQL y Docker Compose.
 
 Este informe documenta el diseño e implementación del backend seguro en `Entrega-2` con Oracle y .NET (siguiendo los requisitos funcionales `RF01–RF14` y no funcionales `RNF01–RNF16` del Caso 18). El detalle completo de contratos JSON, matriz de verbos por rol, UML del Gateway y GraphQL, clasificación de datos, recorrido de dato restringido, schema SDL, inventario de secretos y matriz de validación está en [`ENTREGA_2_TRAZABILIDAD.md`](ENTREGA_2_TRAZABILIDAD.md). Las evidencias de ejecución están en [`evidencias/entrega-2/`](evidencias/entrega-2/).
