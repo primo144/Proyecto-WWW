@@ -1,7 +1,7 @@
 # Entrega 1 — Levantamiento inicial y prototipo frontend
 
 **Proyecto:** Caso 18 — Sistema de Emisión y Control de Vales de Alimentación (Libros Impresos S.A.)  
-**Integrantes:** Cristobal Barahona (202373545-0), Renato Roggia, Isidora Villegas (202203026-7), Rodrigo Ramirez
+**Integrantes:** Cristobal Barahona (202373545-0), Renato Roggia (202204594-9), Isidora Villegas (202203026-7), Rodrigo Ramirez
 
 Este README reúne el levantamiento inicial, el alcance, las decisiones de interfaz, los servicios simulados, las instrucciones de ejecución y las evidencias de la Entrega 1. El prototipo representa una primera solución frontend acotada al caso; no pretende implementar el sistema completo.
 
