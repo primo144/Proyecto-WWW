@@ -11,6 +11,8 @@
 
 Este README reúne el levantamiento inicial, el alcance, las decisiones de interfaz, los servicios simulados, las instrucciones de ejecución y las evidencias de la Entrega 1. El prototipo representa una primera solución frontend acotada al caso; no pretende implementar el sistema completo.
 
+**Para entregar o evaluar:** [guía de envío y mapa de la rúbrica](docs/ENTREGAR.md).
+
 ## Caso, actor y flujo
 
 - **Caso:** Sistema de Emisión y Control de Vales de Alimentación para Libros Impresos S.A.
